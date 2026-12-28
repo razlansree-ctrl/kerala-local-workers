@@ -30,7 +30,11 @@ class _CustomerShellState extends State<CustomerShell> {
       CustomerHomeScreen(uid: widget.uid, languageCode: code, onTabChange: (i) => setState(() => _index = i)),
       SearchScreen(uid: widget.uid, languageCode: code),
       PostJobScreen(uid: widget.uid, languageCode: code),
-      CustomerMyJobsScreen(uid: widget.uid, languageCode: code),
+      CustomerMyJobsScreen(
+        uid: widget.uid,
+        languageCode: code,
+        onPostJob: () => setState(() => _index = 2),
+      ),
       ProfileScreen(uid: widget.uid, role: 'customer', languageCode: code),
     ];
 
@@ -51,17 +55,21 @@ class _CustomerShellState extends State<CustomerShell> {
             elevation: 0,
             onTap: (i) => setState(() => _index = i),
             items: [
-          BottomNavigationBarItem(icon: const Icon(Icons.home), label: t(code, 'home')),
-          BottomNavigationBarItem(icon: const Icon(Icons.search), label: t(code, 'search')),
-          BottomNavigationBarItem(icon: const Icon(Icons.add_task), label: t(code, 'postJob')),
-          BottomNavigationBarItem(icon: const Icon(Icons.list_alt), label: t(code, 'myJobs')),
+          BottomNavigationBarItem(icon: const Icon(Icons.home_rounded), label: t(code, 'home')),
+          BottomNavigationBarItem(icon: const Icon(Icons.search_rounded), label: t(code, 'search')),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            activeIcon: const Icon(Icons.add_circle_rounded),
+            label: t(code, 'postJob'),
+          ),
+          BottomNavigationBarItem(icon: const Icon(Icons.list_alt_rounded), label: t(code, 'myJobs')),
           BottomNavigationBarItem(
             icon: StreamBuilder<List<AppNotification>>(
               stream: NotificationService.inboxStream(widget.uid),
               builder: (context, snap) {
                 final unread = (snap.data ?? []).where((n) => !n.read).length;
-                if (unread == 0) return const Icon(Icons.person);
-                return Badge(label: Text('$unread'), child: const Icon(Icons.person));
+                if (unread == 0) return const Icon(Icons.person_rounded);
+                return Badge(label: Text('$unread'), child: const Icon(Icons.person_rounded));
               },
             ),
             label: t(code, 'profile'),

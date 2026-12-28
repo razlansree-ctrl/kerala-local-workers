@@ -264,6 +264,31 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
+class OnlineChip extends StatelessWidget {
+  const OnlineChip({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}
+
 class PillIcon extends StatelessWidget {
   const PillIcon({super.key, required this.icon, this.color = AppColors.primary, this.size = 44});
   final IconData icon;

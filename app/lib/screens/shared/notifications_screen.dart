@@ -36,6 +36,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Color _tintFor(String type) {
+    switch (type) {
+      case 'newJob':
+        return const Color(0xFF2E9B5B);
+      case 'chosen':
+      case 'completed':
+        return AppColors.primary;
+      case 'response':
+      case 'enquiry':
+        return const Color(0xFF3B78C3);
+      case 'review':
+        return AppColors.warning;
+      default:
+        return const Color(0xFFE0A526);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
@@ -74,6 +91,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             itemCount: items.length,
             itemBuilder: (context, i) {
               final n = items[i];
+              final tint = _tintFor(n.type);
               return KlwCard(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
@@ -88,10 +106,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: n.read ? AppColors.mintSoft : AppColors.mint,
+                        color: tint.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(_iconFor(n.type), color: AppColors.primary, size: 23),
+                      child: Icon(_iconFor(n.type), color: tint, size: 23),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -103,6 +121,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               Expanded(
                                 child: Text(
                                   n.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontWeight: n.read ? FontWeight.w600 : FontWeight.w800,
                                     fontSize: 15.5,
@@ -111,22 +131,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               if (!n.read)
                                 Container(
-                                  width: 9,
-                                  height: 9,
-                                  margin: const EdgeInsets.only(left: 6, top: 5),
+                                  width: 8,
+                                  height: 8,
+                                  margin: const EdgeInsets.only(left: 6),
                                   decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                                 ),
+                              const SizedBox(width: 6),
+                              Text(
+                                formatDateTime(n.createdAt, code),
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text(n.body, style: const TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.35)),
-                          const SizedBox(height: 6),
                           Text(
-                            formatDateTime(n.createdAt, code),
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                            n.body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5, height: 1.35),
                           ),
                         ],
                       ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 4, top: 12),
+                      child: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
                     ),
                   ],
                 ),

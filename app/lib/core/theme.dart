@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const background = Color(0xFFEAF5EC);
+  static const background = Color(0xFFF2F8F4);
   static const primary = Color(0xFF176B3A);
   static const primaryDark = Color(0xFF0E4526);
   static const primaryLight = Color(0xFF2E9B5B);
   static const mint = Color(0xFFD8EEDF);
-  static const mintSoft = Color(0xFFF3FAF5);
+  static const mintSoft = Color(0xFFEAF5EC);
   static const white = Color(0xFFFFFFFF);
   static const textDark = Color(0xFF102A19);
   static const textMuted = Color(0xFF5B7163);
-  static const border = Color(0xFFD4E8DA);
+  static const border = Color(0xFFDDEDE2);
   static const danger = Color(0xFFC0392B);
   static const warning = Color(0xFFD68910);
 }

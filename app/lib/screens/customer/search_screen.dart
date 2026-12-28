@@ -194,31 +194,35 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
-                  DropdownButtonFormField<String>(
-                    value: _profession,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: t(code, 'profession'),
-                      prefixIcon: const Icon(Icons.handyman_rounded),
-                    ),
-                    items: ReferenceService.categories
-                        .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name(code), overflow: TextOverflow.ellipsis)))
-                        .toList(),
-                    onChanged: (v) {
-                      setState(() => _profession = v);
-                      _search();
-                    },
-                  ),
-                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          value: _profession,
+                          isExpanded: true,
+                          isDense: true,
+                          decoration: InputDecoration(
+                            labelText: t(code, 'profession'),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                          ),
+                          items: ReferenceService.categories
+                              .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name(code), overflow: TextOverflow.ellipsis)))
+                              .toList(),
+                          onChanged: (v) {
+                            setState(() => _profession = v);
+                            _search();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
                           value: _district,
                           isExpanded: true,
+                          isDense: true,
                           decoration: InputDecoration(
                             labelText: t(code, 'district'),
-                            prefixIcon: const Icon(Icons.location_city_rounded),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                           ),
                           items: ReferenceService.districts
                               .map((d) => DropdownMenuItem(value: d.id, child: Text(d.name(code), overflow: TextOverflow.ellipsis)))
@@ -229,11 +233,16 @@ class _SearchScreenState extends State<SearchScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 112,
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
                         child: DropdownButtonFormField<int>(
                           value: _radius,
+                          isExpanded: true,
+                          isDense: true,
                           decoration: InputDecoration(
                             labelText: t(code, 'radius'),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
@@ -247,13 +256,30 @@ class _SearchScreenState extends State<SearchScreen> {
                           },
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(54),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: _locating ? null : _locate,
+                          icon: _locating
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.my_location_rounded, size: 18),
+                          label: Text(
+                            _locating ? t(code, 'loading') : t(code, 'useMyLocation'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: _locating ? null : _locate,
-                    icon: const Icon(Icons.my_location_rounded, size: 20),
-                    label: Text(_locating ? t(code, 'loading') : t(code, 'locationNeeded').replaceAll(' is needed.', '')),
                   ),
                 ],
               ),
@@ -370,9 +396,37 @@ class _SearchScreenState extends State<SearchScreen> {
                                 ],
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.only(left: 4, top: 8),
-                              child: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4, top: 2),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  OnlineChip(text: t(code, 'online')),
+                                  const SizedBox(height: 10),
+                                  Material(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => WorkerProfileScreen(
+                                            workerId: w.id,
+                                            uid: widget.uid,
+                                            languageCode: code,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const SizedBox(
+                                        width: 42,
+                                        height: 42,
+                                        child: Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
