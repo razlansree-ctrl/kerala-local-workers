@@ -1,11 +1,18 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../core/strings.dart';
+import '../models/app_notification.dart';
+import '../services/notification_service.dart';
+import 'customer/home_screen.dart';
+import 'customer/my_jobs_screen.dart';
+import 'customer/post_job_screen.dart';
+import 'customer/search_screen.dart';
 import 'profile_screen.dart';
+import 'shared/notifications_screen.dart';
 
 class CustomerShell extends StatefulWidget {
   const CustomerShell({super.key, required this.uid, required this.languageCode});
-
   final String uid;
   final String languageCode;
 
@@ -20,10 +27,10 @@ class _CustomerShellState extends State<CustomerShell> {
   Widget build(BuildContext context) {
     final code = widget.languageCode;
     final screens = [
-      Center(child: Text(t(code, 'welcomeCustomer'))),
-      Center(child: Text(t(code, 'search'))),
-      Center(child: Text(t(code, 'postJob'))),
-      Center(child: Text(t(code, 'myJobs'))),
+      CustomerHomeScreen(uid: widget.uid, languageCode: code, onTabChange: (i) => setState(() => _index = i)),
+      SearchScreen(uid: widget.uid, languageCode: code),
+      PostJobScreen(uid: widget.uid, languageCode: code),
+      CustomerMyJobsScreen(uid: widget.uid, languageCode: code),
       ProfileScreen(uid: widget.uid, role: 'customer', languageCode: code),
     ];
 
@@ -38,7 +45,17 @@ class _CustomerShellState extends State<CustomerShell> {
           BottomNavigationBarItem(icon: const Icon(Icons.search), label: t(code, 'search')),
           BottomNavigationBarItem(icon: const Icon(Icons.add_task), label: t(code, 'postJob')),
           BottomNavigationBarItem(icon: const Icon(Icons.list_alt), label: t(code, 'myJobs')),
-          BottomNavigationBarItem(icon: const Icon(Icons.person), label: t(code, 'profile')),
+          BottomNavigationBarItem(
+            icon: StreamBuilder<List<AppNotification>>(
+              stream: NotificationService.inboxStream(widget.uid),
+              builder: (context, snap) {
+                final unread = (snap.data ?? []).where((n) => !n.read).length;
+                if (unread == 0) return const Icon(Icons.person);
+                return Badge(label: Text('$unread'), child: const Icon(Icons.person));
+              },
+            ),
+            label: t(code, 'profile'),
+          ),
         ],
       ),
     );
