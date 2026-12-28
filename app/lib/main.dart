@@ -13,7 +13,7 @@ Future<void> main() async {
   final savedLanguage = prefs.getString(languageStorageKey) ?? 'en';
   runApp(
     ProviderScope(
-      overrides: [languageProvider.overrideWithValue(savedLanguage)],
+      overrides: [languageProvider.overrideWith((ref) => savedLanguage)],
       child: const KeralaLocalWorkersApp(),
     ),
   );
