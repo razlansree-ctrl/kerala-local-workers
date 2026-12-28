@@ -39,7 +39,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Color _tintFor(String type) {
     switch (type) {
       case 'newJob':
-        return const Color(0xFF2E9B5B);
+        return AppColors.primaryLight;
       case 'chosen':
       case 'completed':
         return AppColors.primary;

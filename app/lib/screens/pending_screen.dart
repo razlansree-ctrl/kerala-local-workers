@@ -30,7 +30,7 @@ class PendingScreen extends StatelessWidget {
                 color: AppColors.white,
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(color: AppColors.border),
-                boxShadow: const [BoxShadow(color: Color(0x14176B3A), blurRadius: 24, offset: Offset(0, 12))],
+                boxShadow: const [BoxShadow(color: Color(0x141B6668), blurRadius: 24, offset: Offset(0, 12))],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

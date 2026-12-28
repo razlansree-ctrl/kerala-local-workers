@@ -15,160 +15,197 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   final AuthService _auth = AuthService();
-  bool _busy = false;
+  String? _busyLabel;
   String? _error;
 
-  Future<void> _signIn() async {
+  Future<void> _signIn(String action) async {
+    if (_busyLabel != null) return;
     setState(() {
-      _busy = true;
+      _busyLabel = action;
       _error = null;
     });
     try {
       await _auth.signInWithGoogle();
     } catch (e) {
-      setState(() {
-        _error = e.toString();
-      });
+      if (mounted) {
+        setState(() => _error = e.toString());
+      }
     } finally {
       if (mounted) {
-        setState(() {
-          _busy = false;
-        });
+        setState(() => _busyLabel = null);
       }
     }
+  }
+
+  void _explore(String code) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(t(code, 'signInHint'))));
   }
 
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    final size = MediaQuery.of(context).size;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: size.height - 44),
-            child: IntrinsicHeight(
-              child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: AppColors.ink,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/login_hero.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF0E3F42), Color(0xFF1B6668), Color(0xFF2C8A8D)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xCC0E3F42), Color(0x880E3F42), Color(0x000E3F42)],
+                stops: [0.0, 0.45, 0.75],
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primaryDark, AppColors.primary, AppColors.primaryLight],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                const SizedBox(height: 54),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.home_repair_service_rounded, color: AppColors.neon, size: 46),
+                    const SizedBox(width: 8),
+                    Text(
+                      'KLW',
+                      style: TextStyle(
+                        color: AppColors.neon,
+                        fontSize: 50,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                        height: 1,
+                        shadows: [
+                          Shadow(color: AppColors.ink.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 4)),
+                        ],
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x33176B3A),
-                        blurRadius: 26,
-                        offset: Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                        ),
-                        child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 34),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        t(code, 'appTitle'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 29,
-                          fontWeight: FontWeight.w800,
-                          height: 1.18,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        t(code, 'tagline'),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        t(code, 'signInSubtitle'),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.82),
-                          fontSize: 14.5,
-                          height: 1.45,
-                        ),
-                      ),
-                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
+                    t(code, 'tagline'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      fontStyle: FontStyle.italic,
+                      height: 1.3,
+                      shadows: [
+                        Shadow(color: AppColors.ink.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, 2)),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x0F176B3A), blurRadius: 18, offset: Offset(0, 8)),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      _FeatureRow(icon: Icons.verified_rounded, text: t(code, 'featureVerified')),
-                      const SizedBox(height: 14),
-                      _FeatureRow(icon: Icons.bolt_rounded, text: t(code, 'featureFast')),
-                      const SizedBox(height: 14),
-                      _FeatureRow(icon: Icons.map_rounded, text: t(code, 'featureNearby')),
-                    ],
+                const SizedBox(height: 6),
+                Text(
+                  'Kerala Local Workers',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
                   ),
                 ),
                 const Spacer(),
-                const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(22, 22, 22, bottomInset + 18),
+                  decoration: const BoxDecoration(
                     color: AppColors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x14176B3A), blurRadius: 22, offset: Offset(0, 10)),
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                    boxShadow: [
+                      BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, -6)),
                     ],
                   ),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        t(code, 'signInHint'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                      SizedBox(
+                        height: 54,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.neon,
+                            foregroundColor: AppColors.ink,
+                            disabledBackgroundColor: AppColors.neon.withValues(alpha: 0.55),
+                            disabledForegroundColor: AppColors.ink,
+                            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: _busyLabel == null ? () => _signIn('register') : null,
+                          child: _busyLabel == 'register'
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink),
+                                )
+                              : Text(t(code, 'register')),
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                        onPressed: _busy ? null : _signIn,
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-                              )
-                            : const Icon(Icons.g_mobiledata_rounded, size: 30),
-                        label: Text(_busy ? t(code, 'signingIn') : t(code, 'signIn')),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 54,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.ink,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: const Color(0xFF8A9693),
+                            disabledForegroundColor: Colors.white,
+                            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: _busyLabel == null ? () => _signIn('login') : null,
+                          child: _busyLabel == 'login'
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                                )
+                              : Text(t(code, 'login')),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: _busyLabel == null ? () => _explore(code) : null,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textMuted,
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                          child: Text(t(code, 'exploreBeforeRegister')),
+                        ),
                       ),
                       if (_error != null) ...[
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -182,57 +219,29 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textMuted),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              t(code, 'signInHint'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.lock_outline_rounded, size: 15, color: AppColors.textMuted),
-                    SizedBox(width: 6),
-                    Text(
-                      'Free to use · Kerala Local Workers',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-                    ),
-                  ],
-                ),
               ],
-              ),
             ),
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _FeatureRow extends StatelessWidget {
-  const _FeatureRow({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppColors.mint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(icon, color: AppColors.primary, size: 23),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: AppColors.textDark),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -17,9 +17,10 @@ import '../../widgets/common.dart';
 import 'worker_profile_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.uid, required this.languageCode});
+  const SearchScreen({super.key, required this.uid, required this.languageCode, this.initialProfession});
   final String uid;
   final String languageCode;
+  final String? initialProfession;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -52,7 +53,10 @@ class _SearchScreenState extends State<SearchScreen> {
     _blocked = await JobService.blockedIds(widget.uid);
     _blockDocIds = await JobService.blockDocIds(widget.uid);
     if (ReferenceService.categories.isNotEmpty) {
-      _profession = ReferenceService.categories.first.id;
+      final wanted = widget.initialProfession;
+      _profession = (wanted != null && ReferenceService.categoryById(wanted) != null)
+          ? wanted
+          : ReferenceService.categories.first.id;
     }
     if (ReferenceService.districts.isNotEmpty) {
       _district = ReferenceService.districts.first.id;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/strings.dart';
+import '../core/theme.dart';
 import 'profile_screen.dart';
 import 'shared/enquiries_screen.dart';
 import 'shared/notifications_screen.dart';
@@ -35,8 +36,8 @@ class _WorkerShellState extends State<WorkerShell> {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFD4E8DA))),
-          boxShadow: [BoxShadow(color: Color(0x12176B3A), blurRadius: 16, offset: Offset(0, -4))],
+          border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: const [BoxShadow(color: Color(0x141B6668), blurRadius: 16, offset: Offset(0, -4))],
         ),
         child: SafeArea(
           top: false,
@@ -56,7 +57,7 @@ class _WorkerShellState extends State<WorkerShell> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF176B3A),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () => Navigator.push(
           context,

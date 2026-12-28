@@ -83,7 +83,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen> {
               ),
               borderRadius: BorderRadius.circular(24),
               boxShadow: const [
-                BoxShadow(color: Color(0x33176B3A), blurRadius: 22, offset: Offset(0, 10)),
+                BoxShadow(color: Color(0x331B6668), blurRadius: 22, offset: Offset(0, 10)),
               ],
             ),
             child: Row(
@@ -217,7 +217,7 @@ class _StatCard extends StatelessWidget {
           color: AppColors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.border),
-          boxShadow: const [BoxShadow(color: Color(0x0F176B3A), blurRadius: 18, offset: Offset(0, 8))],
+          boxShadow: const [BoxShadow(color: Color(0x141B6668), blurRadius: 18, offset: Offset(0, 8))],
         ),
         child: Row(
           children: [
@@ -242,7 +242,7 @@ class _StatCard extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [BoxShadow(color: Color(0x0F176B3A), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: const [BoxShadow(color: Color(0x141B6668), blurRadius: 18, offset: Offset(0, 8))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

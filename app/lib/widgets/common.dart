@@ -32,7 +32,7 @@ class KlwCard extends StatelessWidget {
         border: Border.all(color: borderColor ?? AppColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F176B3A),
+            color: Color(0x141B6668),
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
