@@ -1,4 +1,4 @@
-package in.keralalocalworkers.app
+package keralalocalworkers.app
 
 import io.flutter.embedding.android.FlutterActivity
 
