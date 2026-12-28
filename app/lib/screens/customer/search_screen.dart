@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/geo.dart';
 import '../../core/format.dart';
@@ -9,6 +12,7 @@ import '../../models/reference_data.dart';
 import '../../models/worker_profile.dart';
 import '../../services/job_service.dart';
 import '../../services/reference_service.dart';
+import '../../services/osm_service.dart';
 import '../../widgets/common.dart';
 import 'worker_profile_screen.dart';
 
@@ -31,6 +35,9 @@ class _SearchScreenState extends State<SearchScreen> {
   double? _myLng;
   String? _error;
   List<WorkerProfile> _results = [];
+  List<OsmBusiness> _osmResults = [];
+  bool _osmLoading = false;
+  String? _osmError;
   List<String> _blocked = [];
   Map<String, String> _blockDocIds = {};
 
@@ -82,6 +89,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _osmError = null;
     });
     try {
       var q = FirebaseFirestore.instance
@@ -99,9 +107,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final filtered = <WorkerProfile>[];
       for (final w in workers) {
         if (_blocked.contains(w.id)) continue;
-        // Profession filter (server-side already, kept here as a safety net).
         if (_profession != null && _profession!.isNotEmpty && w.professionId != _profession) continue;
-        // District filter: only show workers in the selected district.
         if (_district != null && _district!.isNotEmpty && w.districtId != _district) continue;
         if (myLat != 0 && myLng != 0 && w.publicLat != 0) {
           final dist = haversineKm(myLat, myLng, w.publicLat, w.publicLng);
@@ -112,7 +118,6 @@ class _SearchScreenState extends State<SearchScreen> {
           filtered.add(w);
         }
       }
-      // sort by distance
       filtered.sort((a, b) {
         if (myLat == 0 || myLng == 0) return a.fullName.compareTo(b.fullName);
         final da = haversineKm(myLat, myLng, a.publicLat, a.publicLng);
@@ -124,10 +129,51 @@ class _SearchScreenState extends State<SearchScreen> {
         _results = filtered;
         _loading = false;
       });
+
+      // OSM businesses (rate-limited, best effort).
+      if (myLat != 0 && myLng != 0) {
+        setState(() => _osmLoading = true);
+        try {
+          final osm = await OsmService.search(
+            categoryId: _profession!,
+            lat: myLat,
+            lng: myLng,
+            radiusKm: _radius,
+          );
+          // Dedupe by name + rounded coordinates.
+          final seen = <String>{};
+          final deduped = <OsmBusiness>[];
+          for (final b in osm) {
+            final key = '${b.name.toLowerCase()}_${b.lat.toStringAsFixed(3)}_${b.lng.toStringAsFixed(3)}';
+            if (seen.contains(key)) continue;
+            seen.add(key);
+            deduped.add(b);
+          }
+          if (mounted) {
+            setState(() {
+              _osmResults = deduped;
+              _osmLoading = false;
+            });
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() {
+              _osmError = e.toString();
+              _osmLoading = false;
+            });
+          }
+        }
+      } else {
+        setState(() {
+          _osmResults = [];
+          _osmLoading = false;
+        });
+      }
     } catch (e) {
       setState(() {
         _error = e.toString();
         _loading = false;
+        _osmLoading = false;
       });
     }
   }
@@ -137,7 +183,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final code = widget.languageCode;
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'searchWorkers'))),
-      body: _loading && _results.isEmpty
+      body: _loading && _results.isEmpty && _osmResults.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
@@ -183,7 +229,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             child: DropdownButtonFormField<int>(
                               value: _radius,
                               decoration: InputDecoration(labelText: t(code, 'radius')),
-                              items: const [5, 10, 20, 30, 50]
+                              items: const [5, 10, 20, 50]
                                   .map((r) => DropdownMenuItem(value: r, child: Text('$r km')))
                                   .toList(),
                               onChanged: (v) {
@@ -211,48 +257,161 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Text(_error!, style: const TextStyle(color: Colors.red)),
                   ),
                 Expanded(
-                  child: _results.isEmpty
-                      ? EmptyState(message: t(code, 'noWorkersFound'))
-                      : ListView.builder(
-                          itemCount: _results.length,
-                          itemBuilder: (context, i) {
-                            final w = _results[i];
-                            final dist = (_myLat != null && _myLng != null && w.publicLat != 0)
-                                ? haversineKm(_myLat!, _myLng!, w.publicLat, w.publicLng)
-                                : null;
-                            final locality = ReferenceService.localityById(w.localityId);
-                            return Card(
-                              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              child: ListTile(
-                                leading: InitialsAvatar(name: w.fullName),
-                                title: Text(w.fullName),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('${ReferenceService.categoryById(w.professionId)?.name(code) ?? w.professionId} • ${w.experienceYears} yr'),
-                                    if (locality != null) Text('${locality.name(code)} • ${w.availability}'),
-                                    if (dist != null) Text(formatDistance(dist, code)),
-                                  ],
-                                ),
-                                isThreeLine: true,
-                                trailing: w.verified ? const Icon(Icons.verified, color: Colors.green) : null,
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => WorkerProfileScreen(
-                                      workerId: w.id,
-                                      uid: widget.uid,
-                                      languageCode: code,
-                                    ),
+                  child: ListView(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                        child: Text(t(code, 'klwWorkers'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      ),
+                      if (_results.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(t(code, 'noWorkersFound')),
+                        )
+                      else
+                        ..._results.map((w) {
+                          final dist = (_myLat != null && _myLng != null && w.publicLat != 0)
+                              ? haversineKm(_myLat!, _myLng!, w.publicLat, w.publicLng)
+                              : null;
+                          final locality = ReferenceService.localityById(w.localityId);
+                          return Card(
+                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: ListTile(
+                              leading: InitialsAvatar(name: w.fullName),
+                              title: Text(w.fullName),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${ReferenceService.categoryById(w.professionId)?.name(code) ?? w.professionId} • ${w.experienceYears} yr'),
+                                  if (locality != null) Text('${locality.name(code)} • ${w.availability}'),
+                                  if (dist != null) Text(formatDistance(dist, code)),
+                                ],
+                              ),
+                              isThreeLine: true,
+                              trailing: w.verified ? const Icon(Icons.verified, color: Colors.green) : null,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => WorkerProfileScreen(
+                                    workerId: w.id,
+                                    uid: widget.uid,
+                                    languageCode: code,
                                   ),
                                 ),
                               ),
-                            );
-                          },
+                            ),
+                          );
+                        }),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 16, 12, 4),
+                        child: Row(
+                          children: [
+                            Text(t(code, 'osmBusinesses'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            if (_osmLoading) ...[
+                              const SizedBox(width: 8),
+                              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                            ],
+                          ],
                         ),
+                      ),
+                      if (_osmError != null)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(_osmError!, style: const TextStyle(color: Colors.red)),
+                        ),
+                      if (!_osmLoading && _osmResults.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(t(code, 'noBusinessesFound')),
+                        )
+                      else
+                        ..._osmResults.map((b) => Card(
+                              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              child: ListTile(
+                                leading: const Icon(Icons.storefront, color: Colors.orange),
+                                title: Text(b.name),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(t(code, 'osmNotVerified'), style: const TextStyle(fontSize: 12, color: Colors.orange)),
+                                    if (b.address.isNotEmpty) Text(b.address),
+                                    Text('${b.lat.toStringAsFixed(4)}, ${b.lng.toStringAsFixed(4)}'),
+                                    if (b.phone != null) Text('${t(code, 'phone')}: ${b.phone}'),
+                                  ],
+                                ),
+                                isThreeLine: true,
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.map),
+                                  tooltip: t(code, 'viewOnMap'),
+                                  onPressed: () => _openMap(b),
+                                ),
+                              ),
+                            )),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(t(code, 'osmAttribution'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
+    );
+  }
+
+  Future<void> _openMap(OsmBusiness b) async {
+    final code = widget.languageCode;
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(b.name),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 300,
+          child: Column(
+            children: [
+              Expanded(
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: LatLng(b.lat, b.lng),
+                    initialZoom: 16,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'in.keralalocalworkers.app',
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: LatLng(b.lat, b.lng),
+                          width: 40,
+                          height: 40,
+                          child: const Icon(Icons.location_on, color: Colors.red, size: 40),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(t(code, 'osmAttribution'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final uri = Uri.parse('https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=17/${b.lat}/${b.lng}');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: Text(t(code, 'viewOnMap')),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t(code, 'close'))),
+        ],
+      ),
     );
   }
 }

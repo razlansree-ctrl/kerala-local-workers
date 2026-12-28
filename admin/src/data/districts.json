@@ -1,0 +1,16 @@
+[
+  { "id": "kollam", "nameEnglish": "Kollam", "nameMalayalam": "കൊല്ലം", "geoPoint": { "latitude": 8.8932, "longitude": 76.6141 } },
+  { "id": "thiruvananthapuram", "nameEnglish": "Thiruvananthapuram", "nameMalayalam": "തിരുവനന്തപുരം", "geoPoint": { "latitude": 8.5241, "longitude": 76.9366 } },
+  { "id": "pathanamthitta", "nameEnglish": "Pathanamthitta", "nameMalayalam": "പത്തനംതിട്ട", "geoPoint": { "latitude": 9.2648, "longitude": 76.787 } },
+  { "id": "alappuzha", "nameEnglish": "Alappuzha", "nameMalayalam": "ആലപ്പുഴ", "geoPoint": { "latitude": 9.4981, "longitude": 76.3388 } },
+  { "id": "kottayam", "nameEnglish": "Kottayam", "nameMalayalam": "കോട്ടയം", "geoPoint": { "latitude": 9.5916, "longitude": 76.5222 } },
+  { "id": "idukki", "nameEnglish": "Idukki", "nameMalayalam": "ഇടുക്കി", "geoPoint": { "latitude": 9.85, "longitude": 76.97 } },
+  { "id": "ernakulam", "nameEnglish": "Ernakulam", "nameMalayalam": "എറണാകുളം", "geoPoint": { "latitude": 9.9816, "longitude": 76.2999 } },
+  { "id": "thrissur", "nameEnglish": "Thrissur", "nameMalayalam": "തൃശ്ശൂർ", "geoPoint": { "latitude": 10.5276, "longitude": 76.2144 } },
+  { "id": "palakkad", "nameEnglish": "Palakkad", "nameMalayalam": "പാലക്കാട്", "geoPoint": { "latitude": 10.7867, "longitude": 76.6548 } },
+  { "id": "malappuram", "nameEnglish": "Malappuram", "nameMalayalam": "മലപ്പുറം", "geoPoint": { "latitude": 11.051, "longitude": 76.0711 } },
+  { "id": "kozhikode", "nameEnglish": "Kozhikode", "nameMalayalam": "കോഴിക്കോട്", "geoPoint": { "latitude": 11.2588, "longitude": 75.7804 } },
+  { "id": "wayanad", "nameEnglish": "Wayanad", "nameMalayalam": "വയനാട്", "geoPoint": { "latitude": 11.608, "longitude": 76.083 } },
+  { "id": "kannur", "nameEnglish": "Kannur", "nameMalayalam": "കണ്ണൂർ", "geoPoint": { "latitude": 11.8745, "longitude": 75.3704 } },
+  { "id": "kasaragod", "nameEnglish": "Kasaragod", "nameMalayalam": "കാസർഗോഡ്", "geoPoint": { "latitude": 12.5, "longitude": 74.99 } }
+]

@@ -1,0 +1,14 @@
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fb; color: #222; }
+.container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.card { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 12px; }
+button { cursor: pointer; }
+input, select, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 6px; width: 100%; box-sizing: border-box; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab { padding: 8px 12px; border: 1px solid #ccc; background: #fff; border-radius: 6px; }
+.tab.active { background: #1976d2; color: white; border-color: #1976d2; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; font-size: 14px; }
+.small { font-size: 12px; color: #666; }
+.error { color: #c62828; }
+.success { color: #2e7d32; }
