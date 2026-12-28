@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GoogleAuthProvider, signInWithRedirect, signOut, getRedirectResult, onAuthStateChanged, type User } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 import { loadSavedConfig, saveConfig, initFirebase, getAuthInstance, getDb, type FirebaseConfig } from './lib/firebase';
@@ -29,10 +29,6 @@ export default function App() {
     if (!ready) return;
     const auth = getAuthInstance();
     if (!auth) return;
-    let mounted = true;
-    getRedirectResult(auth).catch((e) => {
-      if (mounted) setMessage(String(e));
-    });
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
@@ -47,7 +43,6 @@ export default function App() {
       setAuthLoading(false);
     });
     return () => {
-      mounted = false;
       unsub();
     };
   }, [ready]);
@@ -62,7 +57,13 @@ export default function App() {
     const auth = getAuthInstance();
     if (!auth) return;
     try {
-      await signInWithRedirect(auth, new GoogleAuthProvider());
+      const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      setUser(cred.user);
+      const db = getDb();
+      if (db && cred.user) {
+        const snap = await getDoc(doc(db, 'admins', cred.user.uid));
+        setIsAdmin(snap.exists());
+      }
     } catch (e) {
       setMessage(String(e));
     }
