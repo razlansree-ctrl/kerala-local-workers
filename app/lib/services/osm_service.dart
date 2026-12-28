@@ -68,7 +68,7 @@ class OsmService {
     }
     // Fallback broad search for "other" categories: all craft/shop service nodes.
     if (categoryId == 'other-skilled' || categoryId == 'other-unskilled' || categoryId == 'construction-worker') {
-      parts.add('node["shop"~"^(car_repair|electrical|plumbing|paint|tailor|cleaning|hvac|furniture)$"](around:$radiusMeters,$lat,$lng);');
+      parts.add('node["shop"~"^(car_repair|electrical|plumbing|paint|tailor|cleaning|hvac|furniture)\$"](around:$radiusMeters,$lat,$lng);');
     }
     return '[out:json][timeout:25];(${parts.join()});out center 100;';
   }
