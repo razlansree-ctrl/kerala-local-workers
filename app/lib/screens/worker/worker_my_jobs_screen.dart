@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../models/job_request.dart';
 import '../../services/job_service.dart';
@@ -87,7 +87,7 @@ class _WorkerMyJobsScreenState extends State<WorkerMyJobsScreen> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    if (_loading) return Scaffold(body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null) {
       return Scaffold(appBar: AppBar(title: Text(t(code, 'workerMyJobs'))), body: Center(child: Text(_error!)));
     }
@@ -95,30 +95,60 @@ class _WorkerMyJobsScreenState extends State<WorkerMyJobsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'workerMyJobs'))),
       body: _jobs.isEmpty
-          ? Center(child: Text(t(code, 'noAssignedJobs')))
+          ? PremiumEmptyState(
+              title: t(code, 'noAssignedJobsTitle'),
+              hint: t(code, 'noAssignedJobsHint'),
+              icon: Icons.assignment_outlined,
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: _jobs.length,
                 itemBuilder: (context, i) {
                   final job = _jobs[i];
-                  return Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: ListTile(
-                      title: Text(job.description, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${t(code, job.status)} • ${job.areaName}'),
-                      trailing: job.status == 'assigned'
-                          ? FilledButton(
-                              onPressed: () => _complete(job.id),
-                              child: Text(t(code, 'markComplete')),
-                            )
-                          : null,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => WorkerJobDetailScreen(jobId: job.id, uid: widget.uid, languageCode: code),
-                        ),
+                  return KlwCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => WorkerJobDetailScreen(jobId: job.id, uid: widget.uid, languageCode: code),
                       ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const PillIcon(icon: Icons.handyman_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                job.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.3),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                '${t(code, job.status)} • ${job.areaName}',
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w600),
+                              ),
+                              if (job.status == 'assigned') ...[
+                                const SizedBox(height: 10),
+                                FilledButton.icon(
+                                  onPressed: () => _complete(job.id),
+                                  icon: const Icon(Icons.check_rounded, size: 18),
+                                  label: Text(t(code, 'markComplete')),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                      ],
                     ),
                   );
                 },
@@ -194,7 +224,7 @@ class _WorkerJobDetailScreenState extends State<WorkerJobDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    if (_loading) return Scaffold(body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null || _job == null) {
       return Scaffold(appBar: AppBar(title: Text(t(code, 'jobDetails'))), body: Center(child: Text(_error ?? '')));
     }
@@ -204,54 +234,102 @@ class _WorkerJobDetailScreenState extends State<WorkerJobDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'jobDetails'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+          KlwCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const PillIcon(icon: Icons.handyman_rounded, size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(job.description, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3)),
+                          const SizedBox(height: 6),
+                          StatusChip(status: job.status, languageCode: code),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(),
+                const SizedBox(height: 12),
+                _DetailRow(icon: Icons.construction_rounded, label: t(code, 'profession'), value: category?.name(code) ?? job.categoryId),
+                _DetailRow(icon: Icons.location_on_rounded, label: t(code, 'area'), value: job.areaName),
+                _DetailRow(icon: Icons.schedule_rounded, label: t(code, 'preferredTime'), value: job.preferredTime),
+              ],
+            ),
+          ),
+          if (_private != null) ...[
+            const SizedBox(height: 14),
+            KlwCard(
+              color: AppColors.mintSoft,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(job.description, style: Theme.of(context).textTheme.titleMedium)),
-                      StatusChip(status: job.status, languageCode: code),
+                      const Icon(Icons.person_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(t(code, 'customerDetails'), style: Theme.of(context).textTheme.titleSmall),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text('${t(code, 'profession')}: ${category?.name(code) ?? job.categoryId}'),
-                  Text('${t(code, 'area')}: ${job.areaName}'),
-                  Text('${t(code, 'preferredTime')}: ${job.preferredTime}'),
+                  const SizedBox(height: 10),
+                  _DetailRow(icon: Icons.phone_rounded, label: t(code, 'customerPhone'), value: '${_private!['contactPhone'] ?? ''}'),
+                  _DetailRow(
+                    icon: Icons.location_on_rounded,
+                    label: t(code, 'jobLocation'),
+                    value: '${_private!['geoPoint']?.latitude ?? ''}, ${_private!['geoPoint']?.longitude ?? ''}',
+                  ),
                 ],
-              ),
-            ),
-          ),
-          if (_private != null) ...[
-            const SizedBox(height: 12),
-            Card(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t(code, 'customerDetails'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    Text('${t(code, 'customerPhone')}: ${_private!['contactPhone'] ?? ''}'),
-                    Text('${t(code, 'jobLocation')}: ${_private!['geoPoint']?.latitude ?? ''}, ${_private!['geoPoint']?.longitude ?? ''}'),
-                  ],
-                ),
               ),
             ),
           ],
           if (job.status == 'assigned') ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: _complete,
-              icon: const Icon(Icons.check),
+              icon: const Icon(Icons.check_circle_rounded, size: 20),
               label: Text(t(code, 'markComplete')),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 9),
+          SizedBox(
+            width: 112,
+            child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+          ),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '-' : value,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
         ],
       ),
     );

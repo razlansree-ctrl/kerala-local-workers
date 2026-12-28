@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/language.dart';
 import '../core/strings.dart';
+import '../core/theme.dart';
 import 'customer_shell.dart';
 import 'pending_screen.dart';
 import 'profile_screen.dart';
@@ -38,7 +39,18 @@ class AuthGate extends ConsumerWidget {
 
   Widget _loading(String code) {
     return Scaffold(
-      body: Center(child: Text(t(code, 'loading'))),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.handyman_rounded, size: 52, color: AppColors.primary),
+            const SizedBox(height: 16),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(t(code, 'loading'), style: const TextStyle(color: AppColors.textMuted)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -60,7 +72,7 @@ class _UserLoaderState extends State<_UserLoader> {
       stream: FirebaseFirestore.instance.collection('users').doc(widget.uid).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: Text(t(widget.languageCode, 'loading'))));
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         if (snapshot.hasError) {
           return Scaffold(
@@ -117,7 +129,7 @@ class _WorkerLoader extends StatelessWidget {
       stream: FirebaseFirestore.instance.collection('workers').doc(uid).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: Text(t(languageCode, 'loading'))));
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         final doc = snapshot.data;
         if (doc == null || !doc.exists) {

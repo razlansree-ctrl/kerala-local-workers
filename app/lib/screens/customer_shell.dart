@@ -36,11 +36,21 @@ class _CustomerShellState extends State<CustomerShell> {
 
     return Scaffold(
       body: screens[_index],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
-        type: BottomNavigationBarType.fixed,
-        onTap: (i) => setState(() => _index = i),
-        items: [
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFD4E8DA))),
+          boxShadow: [BoxShadow(color: Color(0x12176B3A), blurRadius: 16, offset: Offset(0, -4))],
+        ),
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _index,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            onTap: (i) => setState(() => _index = i),
+            items: [
           BottomNavigationBarItem(icon: const Icon(Icons.home), label: t(code, 'home')),
           BottomNavigationBarItem(icon: const Icon(Icons.search), label: t(code, 'search')),
           BottomNavigationBarItem(icon: const Icon(Icons.add_task), label: t(code, 'postJob')),
@@ -56,7 +66,9 @@ class _CustomerShellState extends State<CustomerShell> {
             ),
             label: t(code, 'profile'),
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

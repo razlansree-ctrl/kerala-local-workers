@@ -2,12 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/common.dart';
-
 import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../models/enquiry.dart';
 import '../../services/job_service.dart';
-import '../../services/limits_service.dart';
 
 class EnquiriesScreen extends StatefulWidget {
   const EnquiriesScreen({super.key, required this.uid, required this.role, required this.languageCode});
@@ -85,13 +84,13 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> {
                   onChanged: (v) => statusCtrl.value = v ?? 'replied',
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               TextField(
                 controller: replyCtrl,
                 maxLines: 3,
                 decoration: InputDecoration(labelText: t(code, 'replyPlaceholder')),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               TextField(
                 controller: phoneCtrl,
                 keyboardType: TextInputType.phone,
@@ -123,7 +122,7 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    if (_loading) return Scaffold(body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null) {
       return Scaffold(appBar: AppBar(title: Text(t(code, 'enquiries'))), body: Center(child: Text(_error!)));
     }
@@ -131,59 +130,96 @@ class _EnquiriesScreenState extends State<EnquiriesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'enquiries'))),
       body: _items.isEmpty
-          ? Center(child: Text(t(code, 'noEnquiries')))
+          ? PremiumEmptyState(
+              title: t(code, 'noEnquiriesTitle'),
+              hint: t(code, 'noEnquiriesHint'),
+              icon: Icons.mark_chat_unread_rounded,
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: _items.length,
                 itemBuilder: (context, i) {
                   final e = _items[i];
                   final isWorker = widget.role == 'worker';
-                  return Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(isWorker ? '${t(code, 'customer')}' : '${t(code, 'worker')}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                              const Spacer(),
-                              StatusChip(status: e.status, languageCode: code),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(e.message),
-                          if (e.reply.isNotEmpty) ...[
-                            const SizedBox(height: 6),
+                  return KlwCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
                             Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t(code, 'reply'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  Text(e.reply),
-                                  if (e.workerPhone.isNotEmpty) Text('${t(code, 'workerPhone')}: ${e.workerPhone}'),
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12)),
+                              child: Icon(
+                                isWorker ? Icons.person_rounded : Icons.handyman_rounded,
+                                color: AppColors.primary,
+                                size: 21,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isWorker ? t(code, 'customer') : t(code, 'worker'),
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+                              ),
+                            ),
+                            StatusChip(status: e.status, languageCode: code),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(e.message, style: const TextStyle(fontSize: 15, height: 1.4)),
+                        if (e.reply.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.mintSoft,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.reply_rounded, size: 16, color: AppColors.primary),
+                                    const SizedBox(width: 5),
+                                    Text(t(code, 'reply'), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary, fontSize: 13.5)),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(e.reply),
+                                if (e.workerPhone.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${t(code, 'workerPhone')}: ${e.workerPhone}',
+                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                  ),
                                 ],
-                              ),
+                              ],
                             ),
-                          ],
-                          if (isWorker) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: OutlinedButton(
-                                onPressed: () => _reply(e),
-                                child: Text(t(code, 'reply')),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
-                          Text(formatDateTime(e.createdAt, code), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                          ),
                         ],
-                      ),
+                        if (isWorker) ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _reply(e),
+                              icon: const Icon(Icons.reply_rounded, size: 18),
+                              label: Text(t(code, 'reply')),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Text(formatDateTime(e.createdAt, code), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                      ],
                     ),
                   );
                 },

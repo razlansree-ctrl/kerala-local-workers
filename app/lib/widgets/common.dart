@@ -2,31 +2,116 @@ import 'package:flutter/material.dart';
 
 import '../core/format.dart';
 import '../core/strings.dart';
+import '../core/theme.dart';
 
-class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.radius = 24, this.color});
-  final String name;
-  final double radius;
+class KlwCard extends StatelessWidget {
+  const KlwCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin,
+    this.color,
+    this.onTap,
+    this.borderColor,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
   final Color? color;
+  final VoidCallback? onTap;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: color ?? Theme.of(context).colorScheme.primaryContainer,
-      child: Text(
-        initialsOf(name),
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.onPrimaryContainer,
+    final content = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? AppColors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderColor ?? AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F176B3A),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: child,
+    );
+    if (onTap == null) {
+      return margin == null ? content : Padding(padding: margin!, child: content);
+    }
+    return Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: content,
         ),
       ),
     );
   }
 }
 
+class InitialsAvatar extends StatelessWidget {
+  const InitialsAvatar({
+    super.key,
+    required this.name,
+    this.radius = 24,
+    this.color,
+    this.photoUrl,
+  });
+  final String name;
+  final double radius;
+  final Color? color;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photoUrl?.trim() ?? '';
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.mint,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: url.isEmpty
+          ? Center(
+              child: Text(
+                initialsOf(name),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: radius * 0.72,
+                  color: color ?? AppColors.primary,
+                ),
+              ),
+            )
+          : Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Center(
+                child: Text(
+                  initialsOf(name),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: radius * 0.72,
+                    color: color ?? AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.message, this.icon = Icons.inbox});
+  const EmptyState({super.key, required this.message, this.icon = Icons.inbox_rounded});
   final String message;
   final IconData icon;
 
@@ -38,9 +123,71 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Colors.grey),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+              child: Icon(icon, size: 40, color: AppColors.primary),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PremiumEmptyState extends StatelessWidget {
+  const PremiumEmptyState({
+    super.key,
+    required this.title,
+    required this.hint,
+    this.icon = Icons.inbox_rounded,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String hint;
+  final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                color: AppColors.mint,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Icon(icon, size: 44, color: AppColors.primary),
+            ),
+            const SizedBox(height: 20),
+            Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 15.5, height: 1.4),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 20),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
           ],
         ),
       ),
@@ -59,37 +206,80 @@ class StatusChip extends StatelessWidget {
     switch (status) {
       case 'approved':
       case 'completed':
-        color = Colors.green;
+      case 'replied':
+        color = AppColors.primary;
         break;
       case 'rejected':
       case 'cancelled':
-        color = Colors.red;
+      case 'declined':
+        color = AppColors.danger;
         break;
       case 'assigned':
-        color = Colors.blue;
+        color = const Color(0xFF1F6FB2);
         break;
       default:
-        color = Colors.orange;
+        color = AppColors.warning;
     }
-    return Chip(
-      label: Text(t(languageCode, status == 'open' ? 'open' : status)),
-      backgroundColor: color.withOpacity(0.15),
-      labelStyle: TextStyle(color: color, fontWeight: FontWeight.bold),
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(
+            t(languageCode, status == 'open' ? 'open' : status),
+            style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({super.key, required this.text});
+  const SectionTitle({super.key, required this.text, this.actionLabel, this.onAction});
   final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          if (actionLabel != null && onAction != null)
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        ],
+      ),
+    );
+  }
+}
+
+class PillIcon extends StatelessWidget {
+  const PillIcon({super.key, required this.icon, this.color = AppColors.primary, this.size = 44});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: color, size: size * 0.52),
     );
   }
 }

@@ -32,23 +32,37 @@ class _WorkerShellState extends State<WorkerShell> {
 
     return Scaffold(
       body: screens[_index],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
-        type: BottomNavigationBarType.fixed,
-        onTap: (i) => setState(() => _index = i),
-        items: [
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFD4E8DA))),
+          boxShadow: [BoxShadow(color: Color(0x12176B3A), blurRadius: 16, offset: Offset(0, -4))],
+        ),
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _index,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            onTap: (i) => setState(() => _index = i),
+            items: [
           BottomNavigationBarItem(icon: const Icon(Icons.dashboard), label: t(code, 'dashboard')),
           BottomNavigationBarItem(icon: const Icon(Icons.work), label: t(code, 'jobFeed')),
           BottomNavigationBarItem(icon: const Icon(Icons.list_alt), label: t(code, 'myJobs')),
           BottomNavigationBarItem(icon: const Icon(Icons.person), label: t(code, 'profile')),
-        ],
+            ],
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF176B3A),
+        foregroundColor: Colors.white,
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => EnquiriesScreen(uid: widget.uid, role: 'worker', languageCode: code)),
         ),
-        child: const Icon(Icons.message),
+        child: const Icon(Icons.message_rounded),
       ),
     );
   }

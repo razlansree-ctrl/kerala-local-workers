@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../models/job_request.dart';
+import '../../services/reference_service.dart';
+import '../../widgets/common.dart';
 import 'job_detail_screen.dart';
 
 class CustomerMyJobsScreen extends StatelessWidget {
@@ -26,7 +30,11 @@ class CustomerMyJobsScreen extends StatelessWidget {
           }
           final docs = snap.data?.docs ?? [];
           if (docs.isEmpty) {
-            return Center(child: Text(t(code, 'noJobs')));
+            return PremiumEmptyState(
+              title: t(code, 'noJobsTitle'),
+              hint: t(code, 'noJobsHint'),
+              icon: Icons.work_off_rounded,
+            );
           }
           final jobs = docs.map((d) => JobRequest.fromMap(d.id, d.data())).toList();
           jobs.sort((a, b) {
@@ -38,21 +46,73 @@ class CustomerMyJobsScreen extends StatelessWidget {
             return bd.compareTo(ad);
           });
           return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             itemCount: jobs.length,
             itemBuilder: (context, i) {
               final j = jobs[i];
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: ListTile(
-                  title: Text(j.description, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('${t(code, j.status)} • ${j.areaName}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CustomerJobDetailScreen(jobId: j.id, uid: uid, languageCode: code),
-                    ),
+              final category = ReferenceService.categoryById(j.categoryId);
+              return KlwCard(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CustomerJobDetailScreen(jobId: j.id, uid: uid, languageCode: code),
                   ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const PillIcon(icon: Icons.handyman_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                j.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.3),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                '${category?.name(code) ?? j.categoryId} • ${j.areaName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusChip(status: j.status, languageCode: code),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(Icons.schedule_rounded, size: 15, color: AppColors.textMuted),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            formatDateTime(j.createdAt, code),
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                          ),
+                        ),
+                        Text(
+                          j.preferredTime.isEmpty ? t(code, 'jobDetails') : j.preferredTime,
+                          style: const TextStyle(color: AppColors.primary, fontSize: 12.5, fontWeight: FontWeight.w700),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                      ],
+                    ),
+                  ],
                 ),
               );
             },

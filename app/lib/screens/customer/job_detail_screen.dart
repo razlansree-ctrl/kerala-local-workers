@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart' as ll;
 
 import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../models/job_request.dart';
 import '../../models/job_response.dart';
 import '../../models/review.dart';
@@ -171,7 +171,7 @@ class _CustomerJobDetailScreenState extends State<CustomerJobDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    if (_loading) return Scaffold(body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null || _job == null) {
       return Scaffold(appBar: AppBar(title: Text(t(code, 'jobDetails'))), body: Center(child: Text(_error ?? '')));
     }
@@ -181,47 +181,73 @@ class _CustomerJobDetailScreenState extends State<CustomerJobDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'jobDetails'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(job.description, style: Theme.of(context).textTheme.titleMedium)),
-                      StatusChip(status: job.status, languageCode: code),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text('${t(code, 'profession')}: ${category?.name(code) ?? job.categoryId}'),
-                  Text('${t(code, 'area')}: ${job.areaName}'),
-                  Text('${t(code, 'preferredTime')}: ${job.preferredTime}'),
-                  Text('${t(code, 'createdAtLabel')}: ${formatDateTime(job.createdAt, code)}'),
-                ],
-              ),
+          KlwCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const PillIcon(icon: Icons.handyman_rounded, size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(job.description, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3)),
+                          const SizedBox(height: 6),
+                          StatusChip(status: job.status, languageCode: code),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(),
+                const SizedBox(height: 12),
+                _InfoRow(icon: Icons.construction_rounded, label: t(code, 'profession'), value: category?.name(code) ?? job.categoryId),
+                _InfoRow(icon: Icons.location_on_rounded, label: t(code, 'area'), value: job.areaName),
+                _InfoRow(icon: Icons.schedule_rounded, label: t(code, 'preferredTime'), value: job.preferredTime),
+                _InfoRow(icon: Icons.calendar_today_rounded, label: t(code, 'createdAtLabel'), value: formatDateTime(job.createdAt, code)),
+              ],
             ),
           ),
 
           // Cancel button for open/assigned
           if (job.status == 'open' || job.status == 'assigned') ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.danger)),
               onPressed: _submitting ? null : _cancel,
-              icon: const Icon(Icons.cancel),
+              icon: const Icon(Icons.cancel_rounded, size: 20),
               label: Text(t(code, 'cancelJob')),
             ),
           ],
 
           // Responses section for open jobs
           if (job.status == 'open') ...[
-            const SizedBox(height: 16),
-            Text('${t(code, 'responses')} (${_responses.length})', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 22),
+            SectionTitle(text: '${t(code, 'responses')} (${_responses.length})'),
             if (_responses.isEmpty)
-              Text(t(code, 'noResponses'), style: const TextStyle(color: Colors.grey))
+              KlwCard(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+                      child: const Icon(Icons.forum_rounded, color: AppColors.primary, size: 28),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(t(code, 'noResponsesTitle'), style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 5),
+                    Text(t(code, 'noResponsesHint'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                  ],
+                ),
+              )
             else
               ..._responses.map((r) => _ResponseCard(
                     response: r,
@@ -234,22 +260,29 @@ class _CustomerJobDetailScreenState extends State<CustomerJobDetailScreen> {
           // Assigned: show private info + complete (worker marks, but customer can see)
           if (job.status == 'assigned') ...[
             const SizedBox(height: 16),
-            Card(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t(code, 'customerDetails'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    if (_private != null) ...[
-                      Text('${t(code, 'customerPhone')}: ${_private!['contactPhone'] ?? ''}'),
-                      Text('${t(code, 'jobLocation')}: ${_private!['geoPoint']?.latitude ?? ''}, ${_private!['geoPoint']?.longitude ?? ''}'),
-                    ] else
-                      Text(t(code, 'loading')),
-                  ],
-                ),
+            KlwCard(
+              color: AppColors.mintSoft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(t(code, 'customerDetails'), style: Theme.of(context).textTheme.titleSmall),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_private != null) ...[
+                    _InfoRow(icon: Icons.phone_rounded, label: t(code, 'customerPhone'), value: '${_private!['contactPhone'] ?? ''}'),
+                    _InfoRow(
+                      icon: Icons.location_on_rounded,
+                      label: t(code, 'jobLocation'),
+                      value: '${_private!['geoPoint']?.latitude ?? ''}, ${_private!['geoPoint']?.longitude ?? ''}',
+                    ),
+                  ] else
+                    Text(t(code, 'loading')),
+                ],
               ),
             ),
           ],
@@ -258,18 +291,18 @@ class _CustomerJobDetailScreenState extends State<CustomerJobDetailScreen> {
           if (job.status == 'completed') ...[
             const SizedBox(height: 16),
             if (_existingReview != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t(code, 'reviewed'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Row(children: List.generate(5, (i) => Icon(i < _existingReview!.rating ? Icons.star : Icons.star_border, size: 18, color: Colors.amber))),
-                      if (_existingReview!.text.isNotEmpty) Text(_existingReview!.text),
+              KlwCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t(code, 'reviewed'), style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Row(children: List.generate(5, (i) => Icon(i < _existingReview!.rating ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: AppColors.warning))),
+                    if (_existingReview!.text.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(_existingReview!.text),
                     ],
-                  ),
+                  ],
                 ),
               )
             else
@@ -279,6 +312,37 @@ class _CustomerJobDetailScreenState extends State<CustomerJobDetailScreen> {
                 onSubmit: _submitReview,
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 9),
+          SizedBox(
+            width: 110,
+            child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5)),
+          ),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '-' : value,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
         ],
       ),
     );
@@ -295,39 +359,47 @@ class _ResponseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final code = languageCode;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return KlwCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(10)),
+                child: Text(
+                  response.action.toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary, fontSize: 12.5),
+                ),
+              ),
+              const Spacer(),
+              if (response.action == 'estimate')
+                Text(
+                  '₹${response.estimateAmount.toStringAsFixed(0)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.primary),
+                ),
+            ],
+          ),
+          if (response.message.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(response.message),
+          ],
+          if (response.action == 'accepted' && response.workerPhone.isNotEmpty) ...[
+            const SizedBox(height: 8),
             Row(
               children: [
-                Text(response.action.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold)),
-                const Spacer(),
-                if (response.action == 'estimate')
-                  Text('${response.estimateAmount.toStringAsFixed(0)}'),
+                const Icon(Icons.phone_rounded, size: 16, color: AppColors.primary),
+                const SizedBox(width: 5),
+                Text('${t(code, 'workerPhone')}: ${response.workerPhone}', style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
             ),
-            if (response.message.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(response.message),
-            ],
-            if (response.action == 'accepted' && response.workerPhone.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text('${t(code, 'workerPhone')}: ${response.workerPhone}'),
-            ],
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: submitting ? null : onChoose,
-                child: Text(t(code, 'chooseThisWorker')),
-              ),
-            ),
           ],
-        ),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: submitting ? null : onChoose, child: Text(t(code, 'chooseThisWorker'))),
+        ],
       ),
     );
   }
@@ -350,32 +422,31 @@ class _ReviewFormState extends State<_ReviewForm> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t(code, 'reviewTitle'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Row(
-              children: List.generate(5, (i) => IconButton(
-                icon: Icon(i < _rating ? Icons.star : Icons.star_border, color: Colors.amber),
-                onPressed: () => setState(() => _rating = i + 1),
-              )),
-            ),
-            TextField(
-              controller: _text,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: t(code, 'reviewText')),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: widget.submitting ? null : () => widget.onSubmit(_rating, _text.text.trim()),
-              child: Text(widget.submitting ? t(code, 'loading') : t(code, 'submitReview')),
-            ),
-          ],
-        ),
+    return KlwCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t(code, 'reviewTitle'), style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (i) => IconButton(
+              icon: Icon(i < _rating ? Icons.star_rounded : Icons.star_border_rounded, color: AppColors.warning, size: 30),
+              onPressed: () => setState(() => _rating = i + 1),
+            )),
+          ),
+          const SizedBox(height: 4),
+          TextField(
+            controller: _text,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: t(code, 'reviewText')),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: widget.submitting ? null : () => widget.onSubmit(_rating, _text.text.trim()),
+            child: Text(widget.submitting ? t(code, 'loading') : t(code, 'submitReview')),
+          ),
+        ],
       ),
     );
   }

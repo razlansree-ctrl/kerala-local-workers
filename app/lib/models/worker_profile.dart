@@ -5,6 +5,7 @@ class WorkerProfile {
     required this.id,
     required this.userId,
     required this.fullName,
+    required this.photoUrl,
     required this.professionId,
     required this.skills,
     required this.experienceYears,
@@ -23,6 +24,7 @@ class WorkerProfile {
   final String id;
   final String userId;
   final String fullName;
+  final String photoUrl;
   final String professionId;
   final List<String> skills;
   final int experienceYears;
@@ -48,6 +50,7 @@ class WorkerProfile {
       id: id,
       userId: (data['userId'] ?? id).toString(),
       fullName: (data['fullName'] ?? '').toString(),
+      photoUrl: (data['photoUrl'] ?? '').toString(),
       professionId: (data['professionId'] ?? '').toString(),
       skills: List<String>.from(data['skills'] ?? const []),
       experienceYears: (data['experienceYears'] ?? 0) as int,

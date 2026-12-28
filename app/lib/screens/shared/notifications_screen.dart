@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../models/app_notification.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/common.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.uid, required this.languageCode});
@@ -15,6 +17,25 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  IconData _iconFor(String type) {
+    switch (type) {
+      case 'newJob':
+        return Icons.work_rounded;
+      case 'response':
+        return Icons.forum_rounded;
+      case 'chosen':
+        return Icons.verified_rounded;
+      case 'completed':
+        return Icons.task_alt_rounded;
+      case 'review':
+        return Icons.star_rounded;
+      case 'enquiry':
+        return Icons.message_rounded;
+      default:
+        return Icons.notifications_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
@@ -22,12 +43,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         title: Text(t(code, 'notifications')),
         actions: [
-          TextButton(
-            onPressed: () async {
-              await NotificationService.markAllRead(widget.uid);
-              if (mounted) setState(() {});
-            },
-            child: Text(t(code, 'markAllRead')),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton(
+              onPressed: () async {
+                await NotificationService.markAllRead(widget.uid);
+                if (mounted) setState(() {});
+              },
+              child: Text(t(code, 'markAllRead')),
+            ),
           ),
         ],
       ),
@@ -39,20 +63,73 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
           final items = snap.data ?? [];
           if (items.isEmpty) {
-            return Center(child: Text(t(code, 'noNotifications')));
+            return PremiumEmptyState(
+              title: t(code, 'noNotificationsTitle'),
+              hint: t(code, 'noNotificationsHint'),
+              icon: Icons.notifications_none_rounded,
+            );
           }
           return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             itemCount: items.length,
             itemBuilder: (context, i) {
               final n = items[i];
-              return ListTile(
-                leading: Icon(n.read ? Icons.notifications_none : Icons.notifications_active, color: n.read ? Colors.grey : Colors.blue),
-                title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.normal : FontWeight.bold)),
-                subtitle: Text('${n.body}\n${formatDateTime(n.createdAt, code)}'),
-                isThreeLine: true,
+              return KlwCard(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                color: n.read ? AppColors.white : AppColors.mintSoft,
                 onTap: () async {
                   if (!n.read) await NotificationService.markRead(n.id);
                 },
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: n.read ? AppColors.mintSoft : AppColors.mint,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(_iconFor(n.type), color: AppColors.primary, size: 23),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  n.title,
+                                  style: TextStyle(
+                                    fontWeight: n.read ? FontWeight.w600 : FontWeight.w800,
+                                    fontSize: 15.5,
+                                  ),
+                                ),
+                              ),
+                              if (!n.read)
+                                Container(
+                                  width: 9,
+                                  height: 9,
+                                  margin: const EdgeInsets.only(left: 6, top: 5),
+                                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(n.body, style: const TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.35)),
+                          const SizedBox(height: 6),
+                          Text(
+                            formatDateTime(n.createdAt, code),
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           );

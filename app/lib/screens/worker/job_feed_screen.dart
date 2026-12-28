@@ -2,10 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../models/job_request.dart';
-import '../../models/reference_data.dart';
 import '../../services/job_service.dart';
 import '../../services/reference_service.dart';
+import '../../widgets/common.dart';
 
 class WorkerJobFeedScreen extends StatefulWidget {
   const WorkerJobFeedScreen({super.key, required this.uid, required this.languageCode});
@@ -101,7 +102,7 @@ class _WorkerJobFeedScreenState extends State<WorkerJobFeedScreen> {
                   selected: {action},
                   onSelectionChanged: (v) => setSt(() => action = v.first),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 if (action == 'estimate')
                   TextField(
                     controller: amountCtrl,
@@ -114,6 +115,7 @@ class _WorkerJobFeedScreenState extends State<WorkerJobFeedScreen> {
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(labelText: t(code, 'contactPhone')),
                   ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: messageCtrl,
                   maxLines: 2,
@@ -166,7 +168,7 @@ class _WorkerJobFeedScreenState extends State<WorkerJobFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final code = widget.languageCode;
-    if (_loading) return Scaffold(body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null) {
       return Scaffold(appBar: AppBar(title: Text(t(code, 'jobFeed'))), body: Center(child: Text(_error!)));
     }
@@ -174,41 +176,75 @@ class _WorkerJobFeedScreenState extends State<WorkerJobFeedScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t(code, 'jobFeed'))),
       body: _jobs.isEmpty
-          ? Center(child: Text(t(code, 'noOpenJobs')))
+          ? PremiumEmptyState(
+              title: t(code, 'noOpenJobsTitle'),
+              hint: t(code, 'noOpenJobsHint'),
+              icon: Icons.work_outline_rounded,
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: _jobs.length,
                 itemBuilder: (context, i) {
                   final job = _jobs[i];
                   final category = ReferenceService.categoryById(job.categoryId);
                   final already = _respondedJobIds.contains(job.id);
-                  return Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(job.description, style: Theme.of(context).textTheme.titleSmall)),
-                              if (already) const Chip(label: Text('✓'), visualDensity: VisualDensity.compact),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text('${category?.name(code) ?? job.categoryId} • ${job.areaName}'),
-                          Text('${t(code, 'preferredTime')}: ${job.preferredTime}'),
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: FilledButton(
-                              onPressed: () => _respond(job),
-                              child: Text(already ? t(code, 'respond') : t(code, 'respond')),
+                  return KlwCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const PillIcon(icon: Icons.handyman_rounded),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    job.description,
+                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.3),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    '${category?.name(code) ?? job.categoryId} • ${job.areaName}',
+                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 13.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            if (already)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(10)),
+                                child: const Icon(Icons.check_rounded, size: 16, color: AppColors.primary),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Icon(Icons.schedule_rounded, size: 15, color: AppColors.textMuted),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                '${t(code, 'preferredTime')}: ${job.preferredTime.isEmpty ? '-' : job.preferredTime}',
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () => _respond(job),
+                          icon: const Icon(Icons.reply_rounded, size: 19),
+                          label: Text(t(code, 'respond')),
+                        ),
+                      ],
                     ),
                   );
                 },

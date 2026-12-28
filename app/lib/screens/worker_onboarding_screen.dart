@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/strings.dart';
+import '../core/theme.dart';
 import '../services/reference_service.dart';
+import '../widgets/common.dart';
 
 class WorkerOnboardingScreen extends StatefulWidget {
   const WorkerOnboardingScreen({super.key, required this.uid, required this.languageCode});
@@ -211,7 +213,7 @@ class _WorkerOnboardingScreenState extends State<WorkerOnboardingScreen> {
   Widget build(BuildContext context) {
     final code = widget.languageCode;
     if (_loadingData) {
-      return Scaffold(body: Center(child: Text(t(code, 'loading'))));
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -219,84 +221,174 @@ class _WorkerOnboardingScreenState extends State<WorkerOnboardingScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
           children: [
-            TextFormField(
-              controller: _name,
-              decoration: InputDecoration(labelText: t(code, 'fullName')),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primaryDark, AppColors.primary],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(Icons.badge_rounded, color: Colors.white, size: 28),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t(code, 'onboardingTitle'),
+                          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t(code, 'workerDesc'),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5, height: 1.35),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _profession,
-              decoration: InputDecoration(labelText: t(code, 'profession')),
-              items: _categories
-                  .map((c) => DropdownMenuItem(value: c['id'], child: Text(c['name']!)))
-                  .toList(),
-              onChanged: (v) => setState(() => _profession = v),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _experience,
-              decoration: InputDecoration(labelText: t(code, 'experience')),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _description,
-              decoration: InputDecoration(labelText: t(code, 'description')),
-              maxLines: 3,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _district,
-              decoration: InputDecoration(labelText: t(code, 'district')),
-              items: _districts
-                  .map((d) => DropdownMenuItem(value: d['id'], child: Text(d['name']!)))
-                  .toList(),
-              onChanged: (v) => setState(() {
-                _district = v;
-                _updateLocality();
-              }),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _locality,
-              decoration: InputDecoration(labelText: t(code, 'locality')),
-              items: _filteredLocalities
-                  .map((l) => DropdownMenuItem(value: l['id'], child: Text(l['name']!)))
-                  .toList(),
-              onChanged: (v) => setState(() => _locality = v),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              value: _radius,
-              decoration: InputDecoration(labelText: t(code, 'serviceRadius')),
-              items: const [5, 10, 20, 30, 50]
-                  .map((r) => DropdownMenuItem(value: r, child: Text('$r')))
-                  .toList(),
-              onChanged: (v) => setState(() => _radius = v ?? 10),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _skills,
-              decoration: const InputDecoration(labelText: 'Skills (comma separated)'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              decoration: InputDecoration(labelText: t(code, 'phone')),
-              keyboardType: TextInputType.phone,
-              validator: (v) => (v == null || v.trim().length < 6) ? 'Required' : null,
+            const SizedBox(height: 14),
+            KlwCard(
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _name,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'fullName'),
+                      prefixIcon: const Icon(Icons.person_rounded),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _profession,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'profession'),
+                      prefixIcon: const Icon(Icons.handyman_rounded),
+                    ),
+                    items: _categories
+                        .map((c) => DropdownMenuItem(value: c['id'], child: Text(c['name']!, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) => setState(() => _profession = v),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _experience,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'experience'),
+                      prefixIcon: const Icon(Icons.workspace_premium_rounded),
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _description,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'description'),
+                      prefixIcon: const Icon(Icons.description_rounded),
+                      alignLabelWithHint: true,
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _district,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'district'),
+                      prefixIcon: const Icon(Icons.location_city_rounded),
+                    ),
+                    items: _districts
+                        .map((d) => DropdownMenuItem(value: d['id'], child: Text(d['name']!, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) => setState(() {
+                      _district = v;
+                      _updateLocality();
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _locality,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'locality'),
+                      prefixIcon: const Icon(Icons.pin_drop_rounded),
+                    ),
+                    items: _filteredLocalities
+                        .map((l) => DropdownMenuItem(value: l['id'], child: Text(l['name']!, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) => setState(() => _locality = v),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    value: _radius,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'serviceRadius'),
+                      prefixIcon: const Icon(Icons.radar_rounded),
+                    ),
+                    items: const [5, 10, 20, 30, 50]
+                        .map((r) => DropdownMenuItem(value: r, child: Text('$r')))
+                        .toList(),
+                    onChanged: (v) => setState(() => _radius = v ?? 10),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _skills,
+                    decoration: const InputDecoration(
+                      labelText: 'Skills (comma separated)',
+                      prefixIcon: Icon(Icons.auto_awesome_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _phone,
+                    decoration: InputDecoration(
+                      labelText: t(code, 'phone'),
+                      prefixIcon: const Icon(Icons.phone_rounded),
+                    ),
+                    keyboardType: TextInputType.phone,
+                    validator: (v) => (v == null || v.trim().length < 6) ? 'Required' : null,
+                  ),
+                ],
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
+                ),
+                child: Text(_error!, style: const TextStyle(color: AppColors.danger, fontSize: 13.5)),
+              ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
+            const SizedBox(height: 18),
+            FilledButton.icon(
               onPressed: _submitting ? null : _submit,
-              child: Text(_submitting ? t(code, 'loading') : t(code, 'submit')),
+              icon: _submitting
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.send_rounded, size: 20),
+              label: Text(_submitting ? t(code, 'loading') : t(code, 'submit')),
             ),
           ],
         ),
