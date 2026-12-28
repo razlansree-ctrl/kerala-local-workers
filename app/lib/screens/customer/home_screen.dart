@@ -68,7 +68,7 @@ class CustomerHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => NotificationsScreen(uid: widget.uid, languageCode: code),
+                      builder: (_) => NotificationsScreen(uid: uid, languageCode: code),
                     ),
                   ),
                 ),
@@ -85,7 +85,7 @@ class CustomerHomeScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => EnquiriesScreen(uid: widget.uid, role: 'customer', languageCode: code),
+                      builder: (_) => EnquiriesScreen(uid: uid, role: 'customer', languageCode: code),
                     ),
                   ),
                 ),
