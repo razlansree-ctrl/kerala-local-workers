@@ -1,6 +1,8 @@
 # Kerala Local Workers
 
-Mobile app for Kerala that connects local workers (plumber, electrician, carpenter and more) with customers near them.
+Mobile app for Kerala that connects local workers (plumber, electrician, carpenter and more) with
+
+customers near them.
 
 Launch area: **Kundara and nearby places in Kollam district**, then Kollam, then all of Kerala.
 Languages: **Malayalam and English**.
