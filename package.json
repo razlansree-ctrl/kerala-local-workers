@@ -1,0 +1,15 @@
+{
+  "name": "kerala-local-workers",
+  "private": true,
+  "type": "module",
+  "description": "Kerala Local Workers - Firebase rules, seed data, docs, phone-only setup",
+  "scripts": {
+    "validate:data": "node scripts/seed/validate.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-klw \"node tests/firestore.rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^16.0.1"
+  }
+}

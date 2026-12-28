@@ -1,0 +1,559 @@
+rules_version = '2';
+
+// Kerala Local Workers - Firestore security rules (free, no-Cloud-Functions plan).
+//
+// This file is the server-side gatekeeper. There are no Cloud Functions, so
+// every state change is a client write that must pass these rules.
+//
+// Main ideas:
+//  - Admin = an account with a document in `admins/{uid}`. Only the one Gmail
+//    set in adminEmail() below can claim the first admin (for its own uid).
+//    A stranger cannot claim admin. After that, only an admin can add more
+//    admins. To use a different Gmail, edit adminEmail() and publish again.
+//  - `workers/{uid}` is the PUBLIC worker profile (coarse area point only, no
+//    phone, no exact GPS). `workerPrivate/{uid}` holds the exact point and phone
+//    and is readable only by the worker and an admin.
+//  - `jobRequests/{jobId}` has no coordinates and no phone. The exact job point
+//    and customer contact phone live in `jobPrivate/{jobId}`, readable by the
+//    job's customer, an admin, and the chosen worker (after assignment).
+//  - A worker's phone is shared only when the worker accepts a job, in
+//    `jobResponses` (workerPhone field).
+//  - Daily limits (jobs, enquiries) are enforced by the app. Rules cannot count
+//    documents, so a modified app could bypass those limits. See docs/data-model.md.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(uid()));
+    }
+
+    // The ONLY Google account that can claim the first admin.
+    // To use a different Gmail, change the text in quotes and publish again.
+    function adminEmail() {
+      return 'razlansree@gmail.com';
+    }
+
+    // True only for a signed-in Google account with the admin Gmail and a
+    // verified email address.
+    function isAdminEmail() {
+      return signedIn()
+        && request.auth.token.email.lower() == adminEmail().lower()
+        && request.auth.token.email_verified == true;
+    }
+
+    function workerDoc(workerId) {
+      return get(/databases/$(database)/documents/workers/$(workerId)).data;
+    }
+
+    function isApprovedWorker() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/workers/$(uid()))
+        && workerDoc(uid()).status == 'approved';
+    }
+
+    function isBlocked() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        && get(/databases/$(database)/documents/users/$(uid())).data.blocked == true;
+    }
+
+    // Fields changed by an update must be a subset of `allowed`.
+    function changesOnly(allowed) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    // All fields of a new document must be a subset of `allowed`.
+    function createsOnly(allowed) {
+      return request.resource.data.keys().hasOnly(allowed);
+    }
+
+    function nonEmptyString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function optionalPhone(value) {
+      return value is string && value.size() <= 20;
+    }
+
+    // ---------- admin list ----------
+    // First admin: the signed-in user must be the Gmail in adminEmail() and
+    // can write only their own document. Any other account is refused.
+    // Later, an existing admin can add another admin.
+    match /admins/{adminId} {
+      allow read: if isAdmin() || (signedIn() && uid() == adminId);
+
+      allow create: if signedIn()
+        && request.resource.data.active == true
+        && nonEmptyString(request.resource.data.email, 200)
+        && nonEmptyString(request.resource.data.name, 100)
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['email', 'name', 'active', 'createdAt'])
+        && (
+          isAdmin()
+          || (uid() == adminId
+            && isAdminEmail()
+            && request.resource.data.email.lower() == adminEmail().lower())
+        );
+
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------- users (private account document) ----------
+    // One account per Google account is automatic (Auth uid is unique).
+    match /users/{userId} {
+      allow read: if isAdmin() || (signedIn() && uid() == userId);
+
+      allow create: if signedIn()
+        && uid() == userId
+        && request.resource.data.role in ['customer', 'worker']
+        && request.resource.data.blocked == false
+        && nonEmptyString(request.resource.data.name, 80)
+        && nonEmptyString(request.resource.data.email, 200)
+        && (!('phone' in request.resource.data) || optionalPhone(request.resource.data.phone))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly(['role', 'name', 'email', 'phone', 'language', 'blocked', 'photoUrl', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && uid() == userId
+          && changesOnly(['name', 'phone', 'language', 'photoUrl', 'updatedAt'])
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.blocked == resource.data.blocked
+          && nonEmptyString(request.resource.data.name, 80)
+          && (!('phone' in request.resource.data) || optionalPhone(request.resource.data.phone))
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if false;
+    }
+
+    // ---------- worker public profile ----------
+    // Readable by any signed-in user for search and profile views.
+    // PRIVACY: publicGeoPoint is a coarse area point (about 1 km), never the
+    // worker's exact GPS point. No phone number here.
+    match /workers/{workerId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && uid() == workerId
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        && !isBlocked()
+        && request.resource.data.userId == workerId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.verified == false
+        && request.resource.data.availability in ['available', 'busy']
+        && nonEmptyString(request.resource.data.fullName, 80)
+        && nonEmptyString(request.resource.data.professionId, 60)
+        && nonEmptyString(request.resource.data.districtId, 60)
+        && nonEmptyString(request.resource.data.localityId, 60)
+        && request.resource.data.experienceYears is int
+        && request.resource.data.experienceYears >= 0
+        && request.resource.data.experienceYears <= 70
+        && (request.resource.data.description is string && request.resource.data.description.size() <= 1000)
+        && request.resource.data.publicGeoPoint is latlng
+        && nonEmptyString(request.resource.data.publicGeohash, 6)
+        && request.resource.data.publicGeohash.size() >= 4
+        && request.resource.data.workingRadiusKm is number
+        && request.resource.data.workingRadiusKm > 0
+        && request.resource.data.workingRadiusKm <= 100
+        && request.resource.data.skills is list
+        && request.resource.data.skills.size() <= 10
+        && request.resource.data.serviceAreaIds is list
+        && request.resource.data.serviceAreaIds.size() <= 20
+        && request.resource.data.workPhotoUrls is list
+        && request.resource.data.workPhotoUrls.size() <= 6
+        && (request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly([
+          'userId', 'fullName', 'photoUrl', 'professionId', 'skills',
+          'experienceYears', 'description', 'districtId', 'localityId',
+          'publicGeoPoint', 'publicGeohash', 'workingRadiusKm', 'serviceAreaIds',
+          'workPhotoUrls', 'availability', 'status', 'verified',
+          'createdAt', 'updatedAt'
+        ]);
+
+      // A worker edits only profile fields. status (pending/approved/rejected)
+      // and verified are changed by an admin only.
+      allow update: if isAdmin()
+        || (signedIn()
+          && uid() == workerId
+          && !isBlocked()
+          && changesOnly([
+            'fullName', 'photoUrl', 'professionId', 'skills', 'experienceYears',
+            'description', 'districtId', 'localityId', 'publicGeoPoint',
+            'publicGeohash', 'workingRadiusKm', 'serviceAreaIds', 'workPhotoUrls',
+            'availability', 'updatedAt'
+          ])
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.verified == resource.data.verified
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.availability in ['available', 'busy']
+          && request.resource.data.publicGeoPoint is latlng
+          && nonEmptyString(request.resource.data.publicGeohash, 6)
+          && request.resource.data.publicGeohash.size() >= 4
+          && request.resource.data.workingRadiusKm is number
+          && request.resource.data.workingRadiusKm > 0
+          && request.resource.data.workingRadiusKm <= 100
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if false;
+    }
+
+    function createsOnlyOrUpdate(allowed) {
+      return !exists(/databases/$(database)/documents/workerPrivate/$(uid()))
+        ? request.resource.data.keys().hasOnly(allowed)
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    // ---------- worker private data ----------
+    // Exact GPS point and phone number. Owner + admin only.
+    match /workerPrivate/{workerId} {
+      allow read: if isAdmin() || (signedIn() && uid() == workerId);
+
+      allow create, update: if signedIn()
+        && uid() == workerId
+        && !isBlocked()
+        && request.resource.data.geoPoint is latlng
+        && nonEmptyString(request.resource.data.phone, 20)
+        && request.resource.data.phone.size() >= 6
+        && createsOnlyOrUpdate(['geoPoint', 'phone', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ---------- customers (private) ----------
+    match /customers/{customerId} {
+      allow read: if isAdmin() || (signedIn() && uid() == customerId);
+
+      allow create: if signedIn()
+        && uid() == customerId
+        && request.resource.data.userId == customerId
+        && nonEmptyString(request.resource.data.name, 80)
+        && optionalPhone(request.resource.data.phone)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly(['userId', 'name', 'phone', 'defaultDistrictId', 'defaultLocalityId', 'savedGeoPoint', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && uid() == customerId
+          && changesOnly(['name', 'phone', 'defaultDistrictId', 'defaultLocalityId', 'savedGeoPoint', 'updatedAt'])
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if false;
+    }
+
+    // ---------- reference data (admin edits from the dashboard) ----------
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /districts/{districtId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /localities/{localityId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- job requests ----------
+    // No coordinates and no phone numbers in this document.
+    match /jobRequests/{jobId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerId == uid())
+        || (signedIn() && resource.data.chosenWorkerId == uid() && resource.data.chosenWorkerId != '')
+        || (signedIn() && isApprovedWorker() && resource.data.status in ['open', 'assigned']);
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.status == 'open'
+        && request.resource.data.chosenWorkerId == ''
+        && nonEmptyString(request.resource.data.categoryId, 60)
+        && nonEmptyString(request.resource.data.description, 1000)
+        && nonEmptyString(request.resource.data.districtId, 60)
+        && nonEmptyString(request.resource.data.localityId, 60)
+        && nonEmptyString(request.resource.data.areaName, 100)
+        && (request.resource.data.preferredTime is string && request.resource.data.preferredTime.size() <= 100)
+        && request.resource.data.photoUrls is list
+        && request.resource.data.photoUrls.size() <= 6
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly([
+          'customerId', 'categoryId', 'description', 'photoUrls', 'districtId',
+          'localityId', 'areaName', 'preferredTime', 'status', 'chosenWorkerId',
+          'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.chosenWorkerId == uid() && resource.data.status == 'assigned'
+          && request.resource.data.status == 'completed'
+          && request.resource.data.chosenWorkerId == resource.data.chosenWorkerId
+          && request.resource.data.customerId == resource.data.customerId
+          && changesOnly(['status', 'updatedAt', 'completedAt'])
+          && request.resource.data.completedAt == request.time
+          && request.resource.data.updatedAt == request.time)
+        || (signedIn() && resource.data.customerId == uid()
+          && (
+            // Customer chooses one worker who accepted or sent an estimate.
+            (resource.data.status == 'open'
+              && request.resource.data.status == 'assigned'
+              && nonEmptyString(request.resource.data.chosenWorkerId, 128)
+              && request.resource.data.chosenWorkerId != uid()
+              && request.resource.data.customerId == uid()
+              && changesOnly(['status', 'chosenWorkerId', 'updatedAt'])
+              && request.resource.data.updatedAt == request.time
+              && exists(/databases/$(database)/documents/jobResponses/$(jobId + '_' + request.resource.data.chosenWorkerId))
+              && get(/databases/$(database)/documents/jobResponses/$(jobId + '_' + request.resource.data.chosenWorkerId)).data.action in ['accepted', 'estimate'])
+            // Customer cancels an open or assigned job.
+            || (resource.data.status in ['open', 'assigned']
+              && request.resource.data.status == 'cancelled'
+              && request.resource.data.chosenWorkerId == resource.data.chosenWorkerId
+              && request.resource.data.customerId == uid()
+              && changesOnly(['status', 'updatedAt'])
+              && request.resource.data.updatedAt == request.time)
+          ));
+
+      allow delete: if false;
+    }
+
+    // ---------- private job location and customer contact phone ----------
+    // Readable by the job's customer, an admin, and the chosen worker after
+    // the job is assigned.
+    match /jobPrivate/{jobId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerId == uid())
+        || (signedIn()
+          && exists(/databases/$(database)/documents/jobRequests/$(jobId))
+          && get(/databases/$(database)/documents/jobRequests/$(jobId)).data.chosenWorkerId == uid()
+          && get(/databases/$(database)/documents/jobRequests/$(jobId)).data.status == 'assigned');
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.geoPoint is latlng
+        && nonEmptyString(request.resource.data.contactPhone, 20)
+        && request.resource.data.contactPhone.size() >= 6
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/jobRequests/$(jobId))
+        && getAfter(/databases/$(database)/documents/jobRequests/$(jobId)).data.customerId == uid()
+        && createsOnly(['customerId', 'geoPoint', 'contactPhone', 'createdAt', 'updatedAt']);
+
+      allow update: if signedIn()
+        && resource.data.customerId == uid()
+        && changesOnly(['geoPoint', 'contactPhone', 'updatedAt'])
+        && request.resource.data.geoPoint is latlng
+        && nonEmptyString(request.resource.data.contactPhone, 20)
+        && request.resource.data.contactPhone.size() >= 6
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ---------- job responses ----------
+    // Document id = "<jobId>_<workerId>" (one response per worker per job).
+    // workerPhone is shared here only when the worker accepts.
+    match /jobResponses/{responseId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.workerId == uid())
+        || (signedIn() && resource.data.customerId == uid());
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && isApprovedWorker()
+        && responseId == request.resource.data.jobRequestId + '_' + uid()
+        && exists(/databases/$(database)/documents/jobRequests/$(request.resource.data.jobRequestId))
+        && get(/databases/$(database)/documents/jobRequests/$(request.resource.data.jobRequestId)).data.status == 'open'
+        && get(/databases/$(database)/documents/jobRequests/$(request.resource.data.jobRequestId)).data.customerId != uid()
+        && request.resource.data.jobRequestId is string
+        && request.resource.data.workerId == uid()
+        && request.resource.data.customerId == get(/databases/$(database)/documents/jobRequests/$(request.resource.data.jobRequestId)).data.customerId
+        && request.resource.data.action in ['accepted', 'declined', 'estimate']
+        && request.resource.data.estimateAmount is number
+        && request.resource.data.estimateAmount >= 0
+        && (request.resource.data.action != 'estimate' || request.resource.data.estimateAmount > 0)
+        && (request.resource.data.message is string && request.resource.data.message.size() <= 500)
+        && (request.resource.data.action != 'accepted' || (nonEmptyString(request.resource.data.workerPhone, 20) && request.resource.data.workerPhone.size() >= 6))
+        && (!('workerPhone' in request.resource.data) || optionalPhone(request.resource.data.workerPhone))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly(['jobRequestId', 'workerId', 'customerId', 'action', 'estimateAmount', 'message', 'workerPhone', 'createdAt', 'updatedAt']);
+
+      // The worker may change their answer while the job is still open.
+      allow update: if signedIn()
+        && !isBlocked()
+        && resource.data.workerId == uid()
+        && resource.data.customerId == request.resource.data.customerId
+        && resource.data.jobRequestId == request.resource.data.jobRequestId
+        && get(/databases/$(database)/documents/jobRequests/$(resource.data.jobRequestId)).data.status == 'open'
+        && changesOnly(['action', 'estimateAmount', 'message', 'workerPhone', 'updatedAt'])
+        && request.resource.data.action in ['accepted', 'declined', 'estimate']
+        && request.resource.data.estimateAmount is number
+        && request.resource.data.estimateAmount >= 0
+        && (request.resource.data.action != 'estimate' || request.resource.data.estimateAmount > 0)
+        && (request.resource.data.message is string && request.resource.data.message.size() <= 500)
+        && (request.resource.data.action != 'accepted' || (nonEmptyString(request.resource.data.workerPhone, 20) && request.resource.data.workerPhone.size() >= 6))
+        && (!('workerPhone' in request.resource.data) || optionalPhone(request.resource.data.workerPhone))
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ---------- direct enquiries (customer -> worker) ----------
+    match /enquiries/{enquiryId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.workerId == uid() || resource.data.customerId == uid()));
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.workerId != uid()
+        && exists(/databases/$(database)/documents/workers/$(request.resource.data.workerId))
+        && workerDoc(request.resource.data.workerId).status == 'approved'
+        && nonEmptyString(request.resource.data.message, 500)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && createsOnly(['customerId', 'workerId', 'message', 'status', 'reply', 'workerPhone', 'createdAt', 'updatedAt']);
+
+      // The worker answers. A phone number is shared only if the worker types it.
+      allow update: if signedIn()
+        && resource.data.workerId == uid()
+        && changesOnly(['status', 'reply', 'workerPhone', 'updatedAt'])
+        && request.resource.data.status in ['open', 'replied', 'declined']
+        && (request.resource.data.reply is string && request.resource.data.reply.size() <= 500)
+        && (!('workerPhone' in request.resource.data) || optionalPhone(request.resource.data.workerPhone))
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ---------- notifications (in-app inbox, no push) ----------
+    // A signed-in user may notify another user about an action. Rules cannot
+    // prove that the action happened, so a modified app could send spam; the
+    // daily limits and small pilot help. Closed-app push needs a server.
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == uid());
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.fromUserId == uid()
+        && request.resource.data.userId != uid()
+        && nonEmptyString(request.resource.data.title, 120)
+        && nonEmptyString(request.resource.data.body, 500)
+        && request.resource.data.type in ['job', 'response', 'chosen', 'completed', 'enquiry', 'system']
+        && request.resource.data.relatedId is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['userId', 'fromUserId', 'title', 'body', 'type', 'relatedId', 'read', 'createdAt']);
+
+      allow update: if signedIn()
+        && resource.data.userId == uid()
+        && changesOnly(['read'])
+        && request.resource.data.read is bool;
+
+      allow delete: if false;
+    }
+
+    // ---------- reviews ----------
+    // Document id = jobId. One review per completed job, written by the
+    // customer who owns the job. Rating average is computed by the app from
+    // visible reviews (no server-side aggregate).
+    match /reviews/{jobId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && exists(/databases/$(database)/documents/jobRequests/$(jobId))
+        && get(/databases/$(database)/documents/jobRequests/$(jobId)).data.customerId == uid()
+        && get(/databases/$(database)/documents/jobRequests/$(jobId)).data.status == 'completed'
+        && request.resource.data.jobRequestId == jobId
+        && request.resource.data.customerId == uid()
+        && request.resource.data.workerId == get(/databases/$(database)/documents/jobRequests/$(jobId)).data.chosenWorkerId
+        && request.resource.data.rating in [1, 2, 3, 4, 5]
+        && (request.resource.data.text is string && request.resource.data.text.size() <= 1000)
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['jobRequestId', 'customerId', 'workerId', 'rating', 'text', 'createdAt']);
+
+      // Admin may remove an abusive review. No other edits.
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // ---------- complaints (reported workers, reviews, jobs) ----------
+    match /complaints/{complaintId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.reporterId == uid());
+
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.reporterId == uid()
+        && request.resource.data.status == 'open'
+        && nonEmptyString(request.resource.data.reason, 100)
+        && (request.resource.data.details is string && request.resource.data.details.size() <= 1000)
+        && request.resource.data.againstUserId is string
+        && request.resource.data.relatedId is string
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['reporterId', 'againstUserId', 'relatedId', 'reason', 'details', 'status', 'createdAt']);
+
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------- user blocks (hide a worker or customer in this app) ----------
+    match /blocks/{blockId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.blockerId == uid());
+
+      allow create: if signedIn()
+        && request.resource.data.blockerId == uid()
+        && nonEmptyString(request.resource.data.blockedId, 128)
+        && request.resource.data.blockedId != uid()
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['blockerId', 'blockedId', 'createdAt']);
+
+      allow delete: if signedIn() && resource.data.blockerId == uid();
+      allow update: if false;
+    }
+
+    // ---------- admin audit log ----------
+    // Written by the dashboard together with each admin action. Immutable.
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.adminId == uid()
+        && nonEmptyString(request.resource.data.action, 100)
+        && (request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200)
+        && (request.resource.data.details is string && request.resource.data.details.size() <= 1000)
+        && request.resource.data.createdAt == request.time
+        && createsOnly(['adminId', 'action', 'targetId', 'details', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

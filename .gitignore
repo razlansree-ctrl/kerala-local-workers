@@ -1,0 +1,37 @@
+# dependencies and build output
+node_modules/
+admin/dist/
+admin/node_modules/
+app/build/
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+*.apk
+*.aab
+
+# firebase local state and logs
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+database-debug.log
+ui-debug.log
+firestore-debug.log
+firebase-export-*.json
+emulator-data/
+
+# secrets - never commit these
+.env
+.env.*
+!.env.example
+service-account*.json
+*-firebase-adminsdk-*.json
+.key
+*.pem
+# Android upload keystore (the public CI test key in app/android/klw-ci-test.p12 is intentional)
+app/android/key.properties
+app/android/app/google-services.json
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
