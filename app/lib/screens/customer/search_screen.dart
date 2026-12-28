@@ -355,6 +355,16 @@ class _SearchScreenState extends State<SearchScreen> {
                                         },
                                       ),
                                     IconButton(
+                                      icon: const Icon(Icons.directions, color: Colors.blue),
+                                      tooltip: t(code, 'directions'),
+                                      onPressed: () async {
+                                        final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}');
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                        }
+                                      },
+                                    ),
+                                    IconButton(
                                       icon: const Icon(Icons.map),
                                       tooltip: t(code, 'viewOnMap'),
                                       onPressed: () => _openMap(b),

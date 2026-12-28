@@ -187,6 +187,7 @@ const Map<String, Map<String, String>> _strings = {
     'klwWorkers': 'KLW registered workers',
     'call': 'Call',
     'noPhoneListed': 'No phone listed',
+    'directions': 'Directions',
   },
   'ml': {
     'appTitle': 'കേരള ലോക്കൽ വർക്കേഴ്സ്',
@@ -240,6 +241,7 @@ const Map<String, Map<String, String>> _strings = {
     'klwWorkers': 'KLW രജിസ്റ്റർ ചെയ്ത വർക്കർമാർ',
     'call': 'വിളിക്കുക',
     'noPhoneListed': 'ഫോൺ നമ്പർ ഇല്ല',
+    'directions': 'വഴി',
   },
 };
 
