@@ -43,33 +43,63 @@ class AuthGate extends ConsumerWidget {
   }
 }
 
-class _UserLoader extends StatelessWidget {
+class _UserLoader extends StatefulWidget {
   const _UserLoader({required this.uid, required this.languageCode});
 
   final String uid;
   final String languageCode;
 
   @override
+  State<_UserLoader> createState() => _UserLoaderState();
+}
+
+class _UserLoaderState extends State<_UserLoader> {
+  @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      stream: FirebaseFirestore.instance.collection('users').doc(widget.uid).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: Text(t(languageCode, 'loading'))));
+          return Scaffold(body: Center(child: Text(t(widget.languageCode, 'loading'))));
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(t(widget.languageCode, 'errorGeneric'), textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    Text(snapshot.error.toString(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ),
+          );
         }
         final doc = snapshot.data;
         if (doc == null || !doc.exists) {
-          return RoleSelectScreen(uid: uid, languageCode: languageCode);
+          return RoleSelectScreen(
+            uid: widget.uid,
+            languageCode: widget.languageCode,
+            onCompleted: () => setState(() {}),
+          );
         }
         final data = doc.data() ?? <String, dynamic>{};
         final role = data['role'] as String? ?? '';
         if (role == 'customer') {
-          return CustomerShell(uid: uid, languageCode: languageCode);
+          return CustomerShell(uid: widget.uid, languageCode: widget.languageCode);
         }
         if (role == 'worker') {
-          return _WorkerLoader(uid: uid, languageCode: languageCode);
+          return _WorkerLoader(uid: widget.uid, languageCode: widget.languageCode);
         }
-        return RoleSelectScreen(uid: uid, languageCode: languageCode);
+        return RoleSelectScreen(
+          uid: widget.uid,
+          languageCode: widget.languageCode,
+          onCompleted: () => setState(() {}),
+        );
       },
     );
   }
