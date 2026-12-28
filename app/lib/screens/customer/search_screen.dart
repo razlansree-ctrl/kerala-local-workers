@@ -99,6 +99,10 @@ class _SearchScreenState extends State<SearchScreen> {
       final filtered = <WorkerProfile>[];
       for (final w in workers) {
         if (_blocked.contains(w.id)) continue;
+        // Profession filter (server-side already, kept here as a safety net).
+        if (_profession != null && _profession!.isNotEmpty && w.professionId != _profession) continue;
+        // District filter: only show workers in the selected district.
+        if (_district != null && _district!.isNotEmpty && w.districtId != _district) continue;
         if (myLat != 0 && myLng != 0 && w.publicLat != 0) {
           final dist = haversineKm(myLat, myLng, w.publicLat, w.publicLng);
           if (dist <= _radius) {
