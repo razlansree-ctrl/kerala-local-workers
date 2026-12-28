@@ -1,0 +1,17 @@
+[
+  { "id": "plumber", "nameEnglish": "Plumber", "nameMalayalam": "പ്ലംബർ", "icon": "plumbing", "order": 1, "active": true },
+  { "id": "electrician", "nameEnglish": "Electrician", "nameMalayalam": "ഇലക്ട്രീഷ്യൻ", "icon": "electrical_services", "order": 2, "active": true },
+  { "id": "painter", "nameEnglish": "Painter", "nameMalayalam": "പെയിന്റർ", "icon": "format_paint", "order": 3, "active": true },
+  { "id": "welder", "nameEnglish": "Welder", "nameMalayalam": "വെൽഡർ", "icon": "whatshot", "order": 4, "active": true },
+  { "id": "cleaner", "nameEnglish": "Cleaner", "nameMalayalam": "ക്ലീനർ", "icon": "cleaning_services", "order": 5, "active": true },
+  { "id": "aluminium-fabricator", "nameEnglish": "Aluminium Fabricator", "nameMalayalam": "അലുമിനിയം ഫാബ്രിക്കേറ്റർ", "icon": "window", "order": 6, "active": true },
+  { "id": "carpenter", "nameEnglish": "Carpenter", "nameMalayalam": "ആശാരി", "icon": "carpenter", "order": 7, "active": true },
+  { "id": "mason", "nameEnglish": "Mason", "nameMalayalam": "മേസ്തിരി", "icon": "masonry", "order": 8, "active": true },
+  { "id": "construction-worker", "nameEnglish": "Construction Worker", "nameMalayalam": "നിർമ്മാണ തൊഴിലാളി", "icon": "construction", "order": 9, "active": true },
+  { "id": "mechanic", "nameEnglish": "Mechanic", "nameMalayalam": "മെക്കാനിക്", "icon": "car_repair", "order": 10, "active": true },
+  { "id": "ac-technician", "nameEnglish": "AC Technician", "nameMalayalam": "എ.സി. ടെക്നീഷ്യൻ", "icon": "ac_unit", "order": 11, "active": true },
+  { "id": "gardener", "nameEnglish": "Gardener", "nameMalayalam": "തോട്ടക്കാരൻ", "icon": "yard", "order": 12, "active": true },
+  { "id": "tailor", "nameEnglish": "Tailor", "nameMalayalam": "തയ്യൽക്കാരൻ", "icon": "content_cut", "order": 13, "active": true },
+  { "id": "other-skilled", "nameEnglish": "Other skilled worker", "nameMalayalam": "മറ്റ് നൈപുണ്യ തൊഴിലാളി", "icon": "handyman", "order": 14, "active": true },
+  { "id": "other-unskilled", "nameEnglish": "Other unskilled worker", "nameMalayalam": "മറ്റ് അനൈപുണ്യ തൊഴിലാളി", "icon": "work", "order": 15, "active": true }
+]

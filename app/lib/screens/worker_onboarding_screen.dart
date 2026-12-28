@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/strings.dart';
+import '../services/reference_service.dart';
 
 class WorkerOnboardingScreen extends StatefulWidget {
   const WorkerOnboardingScreen({super.key, required this.uid, required this.languageCode});
@@ -42,35 +43,24 @@ class _WorkerOnboardingScreenState extends State<WorkerOnboardingScreen> {
 
   Future<void> _loadReferenceData() async {
     try {
-      final catSnap = await FirebaseFirestore.instance.collection('categories').get();
-      final distSnap = await FirebaseFirestore.instance.collection('districts').get();
-      final locSnap = await FirebaseFirestore.instance.collection('localities').get();
+      await ReferenceService.load();
 
-      final cats = catSnap.docs
-          .map((d) => {'id': d.id, 'name': (d.data()['nameEnglish'] ?? d.id).toString()})
+      final cats = ReferenceService.categories
+          .map((c) => {'id': c.id, 'name': c.name(widget.languageCode)})
           .toList();
-      final dists = distSnap.docs
-          .map((d) => {'id': d.id, 'name': (d.data()['nameEnglish'] ?? d.id).toString()})
+      final dists = ReferenceService.districts
+          .map((d) => {'id': d.id, 'name': d.name(widget.languageCode)})
           .toList();
-      final locs = locSnap.docs
-          .map((d) => {
-                'id': d.id,
-                'name': (d.data()['nameMalayalam'] ?? d.data()['nameEnglish'] ?? d.id).toString(),
-                'districtId': (d.data()['districtId'] ?? '').toString(),
+      final locs = ReferenceService.localities
+          .map((l) => {
+                'id': l.id,
+                'name': l.name(widget.languageCode),
+                'districtId': l.districtId,
               })
           .toList();
 
       if (cats.isEmpty) {
-        cats.addAll(const [
-          {'id': 'plumber', 'name': 'Plumber'},
-          {'id': 'electrician', 'name': 'Electrician'},
-          {'id': 'carpenter', 'name': 'Carpenter'},
-          {'id': 'painter', 'name': 'Painter'},
-          {'id': 'mason', 'name': 'Mason'},
-          {'id': 'driver', 'name': 'Driver'},
-          {'id': 'cleaner', 'name': 'Cleaner'},
-          {'id': 'other', 'name': 'Other'},
-        ]);
+        cats.add(const {'id': 'plumber', 'name': 'Plumber'});
       }
       if (dists.isEmpty) {
         dists.add(const {'id': 'kollam', 'name': 'Kollam'});
