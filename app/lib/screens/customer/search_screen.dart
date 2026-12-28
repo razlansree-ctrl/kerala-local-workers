@@ -336,14 +336,30 @@ class _SearchScreenState extends State<SearchScreen> {
                                     Text(t(code, 'osmNotVerified'), style: const TextStyle(fontSize: 12, color: Colors.orange)),
                                     if (b.address.isNotEmpty) Text(b.address),
                                     Text('${b.lat.toStringAsFixed(4)}, ${b.lng.toStringAsFixed(4)}'),
-                                    if (b.phone != null) Text('${t(code, 'phone')}: ${b.phone}'),
+                                    if (b.phone != null) Text('${t(code, 'phone')}: ${b.phone}') else Text(t(code, 'noPhoneListed'), style: const TextStyle(color: Colors.grey)),
                                   ],
                                 ),
                                 isThreeLine: true,
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.map),
-                                  tooltip: t(code, 'viewOnMap'),
-                                  onPressed: () => _openMap(b),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (b.phone != null)
+                                      IconButton(
+                                        icon: const Icon(Icons.call, color: Colors.green),
+                                        tooltip: t(code, 'call'),
+                                        onPressed: () async {
+                                          final uri = Uri.parse('tel:${b.phone}');
+                                          if (await canLaunchUrl(uri)) {
+                                            await launchUrl(uri);
+                                          }
+                                        },
+                                      ),
+                                    IconButton(
+                                      icon: const Icon(Icons.map),
+                                      tooltip: t(code, 'viewOnMap'),
+                                      onPressed: () => _openMap(b),
+                                    ),
+                                  ],
                                 ),
                               ),
                             )),

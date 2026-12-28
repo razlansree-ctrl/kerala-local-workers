@@ -185,6 +185,8 @@ const Map<String, Map<String, String>> _strings = {
     'noBusinessesFound': 'No nearby businesses found.',
     'osmAttribution': 'Map data © OpenStreetMap contributors',
     'klwWorkers': 'KLW registered workers',
+    'call': 'Call',
+    'noPhoneListed': 'No phone listed',
   },
   'ml': {
     'appTitle': 'കേരള ലോക്കൽ വർക്കേഴ്സ്',
@@ -236,6 +238,8 @@ const Map<String, Map<String, String>> _strings = {
     'noBusinessesFound': 'അടുത്തുള്ള ബിസിനസ്സുകൾ ഇല്ല.',
     'osmAttribution': 'മാപ്പ് ഡാറ്റ © OpenStreetMap contributors',
     'klwWorkers': 'KLW രജിസ്റ്റർ ചെയ്ത വർക്കർമാർ',
+    'call': 'വിളിക്കുക',
+    'noPhoneListed': 'ഫോൺ നമ്പർ ഇല്ല',
   },
 };
 
