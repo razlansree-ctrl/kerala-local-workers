@@ -1,0 +1,64 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 'stable'
+          channel: 'stable'
+          cache: true
+
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          mkdir -p app/android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/android/app/google-services.json
+          test -s app/android/app/google-services.json
+
+      - name: Write signing config
+        run: |
+          cat > app/android/key.properties <<'EOF'
+          storePassword=klw-ci-test
+          keyPassword=klw-ci-test
+          keyAlias=klw-ci
+          storeFile=../klw-ci-test.p12
+          EOF
+
+      - name: Get dependencies
+        run: cd app && flutter pub get
+
+      - name: Build release APK
+        run: cd app && flutter build apk --release
+
+      - name: Prepare APK file
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk klw-android.apk
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Latest APK
+          files: klw-android.apk
+          overwrite_files: true
+          make_latest: true
