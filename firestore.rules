@@ -146,44 +146,83 @@ service cloud.firestore {
     match /workers/{workerId} {
       allow read: if signedIn();
 
-      allow create: if signedIn()
-        && uid() == workerId
-        && exists(/databases/$(database)/documents/users/$(uid()))
-        && !isBlocked()
-        && request.resource.data.userId == workerId
-        && request.resource.data.status == 'pending'
-        && request.resource.data.verified == false
-        && request.resource.data.availability in ['available', 'busy']
-        && nonEmptyString(request.resource.data.fullName, 80)
-        && nonEmptyString(request.resource.data.professionId, 60)
-        && nonEmptyString(request.resource.data.districtId, 60)
-        && nonEmptyString(request.resource.data.localityId, 60)
-        && request.resource.data.experienceYears is int
-        && request.resource.data.experienceYears >= 0
-        && request.resource.data.experienceYears <= 70
-        && (request.resource.data.description is string && request.resource.data.description.size() <= 1000)
-        && request.resource.data.publicGeoPoint is latlng
-        && nonEmptyString(request.resource.data.publicGeohash, 6)
-        && request.resource.data.publicGeohash.size() >= 4
-        && request.resource.data.workingRadiusKm is number
-        && request.resource.data.workingRadiusKm > 0
-        && request.resource.data.workingRadiusKm <= 100
-        && request.resource.data.skills is list
-        && request.resource.data.skills.size() <= 10
-        && request.resource.data.serviceAreaIds is list
-        && request.resource.data.serviceAreaIds.size() <= 20
-        && request.resource.data.workPhotoUrls is list
-        && request.resource.data.workPhotoUrls.size() <= 6
-        && (request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-        && createsOnly([
-          'userId', 'fullName', 'photoUrl', 'professionId', 'skills',
-          'experienceYears', 'description', 'districtId', 'localityId',
-          'publicGeoPoint', 'publicGeohash', 'workingRadiusKm', 'serviceAreaIds',
-          'workPhotoUrls', 'availability', 'status', 'verified',
-          'createdAt', 'updatedAt'
-        ]);
+      allow create: if (
+          isAdmin()
+          && request.resource.data.userId == workerId
+          && request.resource.data.status in ['pending', 'approved', 'rejected']
+          && request.resource.data.verified is bool
+          && request.resource.data.availability in ['available', 'busy']
+          && nonEmptyString(request.resource.data.fullName, 80)
+          && nonEmptyString(request.resource.data.professionId, 60)
+          && nonEmptyString(request.resource.data.districtId, 60)
+          && nonEmptyString(request.resource.data.localityId, 60)
+          && request.resource.data.experienceYears is int
+          && request.resource.data.experienceYears >= 0
+          && request.resource.data.experienceYears <= 70
+          && (request.resource.data.description is string && request.resource.data.description.size() <= 1000)
+          && request.resource.data.publicGeoPoint is latlng
+          && nonEmptyString(request.resource.data.publicGeohash, 6)
+          && request.resource.data.publicGeohash.size() >= 4
+          && request.resource.data.workingRadiusKm is number
+          && request.resource.data.workingRadiusKm > 0
+          && request.resource.data.workingRadiusKm <= 100
+          && request.resource.data.skills is list
+          && request.resource.data.skills.size() <= 10
+          && request.resource.data.serviceAreaIds is list
+          && request.resource.data.serviceAreaIds.size() <= 20
+          && request.resource.data.workPhotoUrls is list
+          && request.resource.data.workPhotoUrls.size() <= 6
+          && (request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && createsOnly([
+            'userId', 'fullName', 'photoUrl', 'professionId', 'skills',
+            'experienceYears', 'description', 'districtId', 'localityId',
+            'publicGeoPoint', 'publicGeohash', 'workingRadiusKm', 'serviceAreaIds',
+            'workPhotoUrls', 'availability', 'status', 'verified',
+            'createdAt', 'updatedAt'
+          ])
+        )
+        || (
+          signedIn()
+          && uid() == workerId
+          && exists(/databases/$(database)/documents/users/$(uid()))
+          && !isBlocked()
+          && request.resource.data.userId == workerId
+          && request.resource.data.status == 'pending'
+          && request.resource.data.verified == false
+          && request.resource.data.availability in ['available', 'busy']
+          && nonEmptyString(request.resource.data.fullName, 80)
+          && nonEmptyString(request.resource.data.professionId, 60)
+          && nonEmptyString(request.resource.data.districtId, 60)
+          && nonEmptyString(request.resource.data.localityId, 60)
+          && request.resource.data.experienceYears is int
+          && request.resource.data.experienceYears >= 0
+          && request.resource.data.experienceYears <= 70
+          && (request.resource.data.description is string && request.resource.data.description.size() <= 1000)
+          && request.resource.data.publicGeoPoint is latlng
+          && nonEmptyString(request.resource.data.publicGeohash, 6)
+          && request.resource.data.publicGeohash.size() >= 4
+          && request.resource.data.workingRadiusKm is number
+          && request.resource.data.workingRadiusKm > 0
+          && request.resource.data.workingRadiusKm <= 100
+          && request.resource.data.skills is list
+          && request.resource.data.skills.size() <= 10
+          && request.resource.data.serviceAreaIds is list
+          && request.resource.data.serviceAreaIds.size() <= 20
+          && request.resource.data.workPhotoUrls is list
+          && request.resource.data.workPhotoUrls.size() <= 6
+          && (request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && createsOnly([
+            'userId', 'fullName', 'photoUrl', 'professionId', 'skills',
+            'experienceYears', 'description', 'districtId', 'localityId',
+            'publicGeoPoint', 'publicGeohash', 'workingRadiusKm', 'serviceAreaIds',
+            'workPhotoUrls', 'availability', 'status', 'verified',
+            'createdAt', 'updatedAt'
+          ])
+        );
 
       // A worker edits only profile fields. status (pending/approved/rejected)
       // and verified are changed by an admin only.

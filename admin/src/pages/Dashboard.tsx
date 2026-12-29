@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  collection, doc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, GeoPoint, query, orderBy, limit,
+  collection, doc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, GeoPoint, query, orderBy, limit, writeBatch,
 } from 'firebase/firestore';
 import { getDb, getAuthInstance } from '../lib/firebase';
 
@@ -8,7 +8,7 @@ import categoriesData from '../data/categories.json';
 import districtsData from '../data/districts.json';
 import localitiesData from '../data/localities.json';
 
-type Tab = 'dashboard' | 'workers' | 'customers' | 'categories' | 'districts' | 'localities' | 'jobs' | 'enquiries' | 'complaints' | 'reviews' | 'admins' | 'logs' | 'reports';
+type Tab = 'dashboard' | 'workers' | 'customers' | 'categories' | 'districts' | 'localities' | 'jobs' | 'enquiries' | 'complaints' | 'reviews' | 'admins' | 'logs' | 'reports' | 'import';
 
 export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
   const [tab, setTab] = useState<Tab>('dashboard');
@@ -25,6 +25,7 @@ export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
   const [reviews, setReviews] = useState<any[]>([]);
   const [admins, setAdmins] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+  const [importJson, setImportJson] = useState('');
 
   const loadAll = async () => {
     const db = getDb();
@@ -255,6 +256,73 @@ export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
     } catch (e) { setMessage(String(e)); }
   };
 
+  const geohash = (lat: number, lon: number, precision = 5) => {
+    const base32 = '0123456789bcdefghjkmnpqrstvwxyz';
+    let latMin = -90, latMax = 90, lonMin = -180, lonMax = 180;
+    let idx = 0, bit = 0;
+    let even = true;
+    const buffer: string[] = [];
+    while (buffer.join('').length < precision) {
+      if (even) {
+        const mid = (lonMin + lonMax) / 2;
+        if (lon > mid) { idx = idx * 2 + 1; lonMin = mid; } else { idx = idx * 2; lonMax = mid; }
+      } else {
+        const mid = (latMin + latMax) / 2;
+        if (lat > mid) { idx = idx * 2 + 1; latMin = mid; } else { idx = idx * 2; latMax = mid; }
+      }
+      even = !even;
+      if (++bit === 5) { buffer.push(base32[idx]); bit = 0; idx = 0; }
+    }
+    return buffer.join('');
+  };
+
+  const importWorkers = async () => {
+    const db = getDb();
+    if (!db) return;
+    let rows: any[];
+    try { rows = JSON.parse(importJson); } catch (e) { setMessage('Invalid JSON: ' + String(e)); return; }
+    if (!Array.isArray(rows)) { setMessage('JSON must be an array of worker objects.'); return; }
+    setLoading(true);
+    try {
+      const chunkSize = 400;
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const batch = writeBatch(db);
+        for (const r of rows.slice(i, i + chunkSize)) {
+          const id = r.id ? String(r.id) : doc(collection(db, 'workers')).id;
+          const lat = Number(r.publicLat ?? r.lat ?? 0);
+          const lng = Number(r.publicLng ?? r.lng ?? 0);
+          const localityId = String(r.localityId ?? '');
+          batch.set(doc(db, 'workers', id), {
+            userId: id,
+            fullName: String(r.fullName ?? ''),
+            photoUrl: String(r.photoUrl ?? ''),
+            professionId: String(r.professionId ?? ''),
+            skills: Array.isArray(r.skills) ? r.skills : [],
+            experienceYears: Number(r.experienceYears ?? 0),
+            description: String(r.description ?? ''),
+            districtId: String(r.districtId ?? ''),
+            localityId,
+            publicGeoPoint: new GeoPoint(lat, lng),
+            publicGeohash: String(r.publicGeohash ?? geohash(lat, lng, 5)),
+            workingRadiusKm: Number(r.workingRadiusKm ?? 10),
+            serviceAreaIds: Array.isArray(r.serviceAreaIds) ? r.serviceAreaIds : (localityId ? [localityId] : []),
+            workPhotoUrls: Array.isArray(r.workPhotoUrls) ? r.workPhotoUrls : [],
+            availability: r.availability === 'busy' ? 'busy' : 'available',
+            status: ['pending', 'approved', 'rejected'].includes(r.status) ? r.status : 'approved',
+            verified: r.verified === true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+      await log('import_workers', 'workers', `imported ${rows.length}`);
+      setMessage(`Imported ${rows.length} workers.`);
+      await loadAll();
+    } catch (e) { setMessage(String(e)); }
+    finally { setLoading(false); }
+  };
+
   const addAdmin = async (uid: string, email: string, name: string) => {
     const db = getDb();
     if (!db) return;
@@ -282,6 +350,7 @@ export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
     { id: 'admins', label: 'Admins' },
     { id: 'logs', label: 'Audit log' },
     { id: 'reports', label: 'Reports' },
+    { id: 'import', label: 'Import workers' },
   ];
 
   return (
@@ -467,6 +536,24 @@ export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {tab === 'import' && (
+        <div className="card">
+          <h2>Import workers (JSON)</h2>
+          <p>Paste a JSON array of worker objects, or choose a file. Required fields: fullName, professionId, districtId, localityId. Optional: id, publicLat/publicLng, experienceYears, description, skills, workingRadiusKm, availability, status, verified, photoUrl.</p>
+          <input type="file" accept="application/json" onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => setImportJson(String(reader.result ?? ''));
+            reader.readAsText(f);
+          }} />
+          <textarea style={{ width: '100%', minHeight: 240, marginTop: 12 }} value={importJson} onChange={(e) => setImportJson(e.target.value)} placeholder='[ { "fullName": "...", "professionId": "plumber", "districtId": "kollam", "localityId": "kollam-kundara", "publicLat": 8.9, "publicLng": 76.6 } ]' />
+          <div className="row" style={{ marginTop: 12 }}>
+            <button onClick={importWorkers} disabled={loading || !importJson.trim()}>{loading ? 'Importing...' : 'Import workers'}</button>
+          </div>
         </div>
       )}
 
