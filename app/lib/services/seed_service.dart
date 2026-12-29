@@ -87,4 +87,41 @@ class SeedService {
     }
     await batch.commit();
   }
+
+  // Replaces the Firestore category list with the bundled list.
+  // Only the admin Gmail can do this.
+  static Future<void> syncCategories() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !isAdminEmail(user.email)) return;
+    await claimAdmin();
+
+    final db = FirebaseFirestore.instance;
+    final cats = await _loadAsset('assets/data/categories.json');
+    final newIds = cats.map((c) => c['id'] as String).toSet();
+
+    final batch = db.batch();
+    for (final c in cats) {
+      batch.set(
+        db.collection('categories').doc(c['id'] as String),
+        {
+          'nameEnglish': c['nameEnglish'],
+          'nameMalayalam': c['nameMalayalam'],
+          'icon': c['icon'],
+          'order': c['order'],
+          'active': c['active'],
+        },
+        SetOptions(merge: true),
+      );
+    }
+    await batch.commit();
+
+    final existing = await db.collection('categories').get();
+    final deleteBatch = db.batch();
+    for (final d in existing.docs) {
+      if (!newIds.contains(d.id)) {
+        deleteBatch.delete(d.reference);
+      }
+    }
+    await deleteBatch.commit();
+  }
 }

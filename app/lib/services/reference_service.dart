@@ -45,6 +45,13 @@ class ReferenceService {
       _categories = fsCats;
       _districts = fsDists;
       _localities = fsLocs;
+      try {
+        await SeedService.syncCategories();
+        final cats2 = await db.collection('categories').get();
+        if (cats2.docs.isNotEmpty) {
+          _categories = cats2.docs.map((d) => Category.fromMap(d.id, d.data())).toList();
+        }
+      } catch (_) {}
     } else {
       // Fall back to bundled assets so dropdowns are never empty.
       try {
@@ -59,6 +66,7 @@ class ReferenceService {
       // If signed in as the admin Gmail, seed Firestore (and claim admin).
       try {
         await SeedService.seedIfEmpty();
+        await SeedService.syncCategories();
         final cats2 = await db.collection('categories').get();
         if (cats2.docs.isNotEmpty) {
           _categories = cats2.docs.map((d) => Category.fromMap(d.id, d.data())).toList();

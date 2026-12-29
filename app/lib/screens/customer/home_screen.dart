@@ -119,32 +119,94 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
 IconData _categoryIcon(String id) {
   switch (id) {
-    case 'plumber':
-      return Icons.plumbing_rounded;
     case 'electrician':
       return Icons.electrical_services_rounded;
+    case 'plumber':
+      return Icons.plumbing_rounded;
+    case 'carpenter':
+      return Icons.carpenter_rounded;
     case 'painter':
+    case 'wall-painting':
+    case 'texture-designer-painting':
       return Icons.format_paint_rounded;
+    case 'mason':
+      return Icons.construction_rounded;
     case 'welder':
       return Icons.local_fire_department_rounded;
+    case 'tile-flooring':
+    case 'glass-aluminium':
+      return Icons.window_rounded;
+    case 'false-ceiling':
+    case 'roof-waterproofing':
+    case 'interior-work':
+      return Icons.home_repair_service_rounded;
+    case 'ac-technician':
+      return Icons.ac_unit_rounded;
+    case 'refrigerator-repair':
+    case 'inverter-generator-repair':
+      return Icons.electrical_services_rounded;
+    case 'washing-machine-repair':
+    case 'tv-electronics-repair':
+      return Icons.handyman_rounded;
+    case 'car-mechanic':
+    case 'driver':
+      return Icons.car_repair_rounded;
+    case 'bike-mechanic':
+    case 'auto-rickshaw-mechanic':
+    case 'tyre-puncture':
+    case 'car-wash':
+      return Icons.handyman_rounded;
+    case 'house-cleaning':
+    case 'deep-cleaning':
+    case 'maid':
+      return Icons.cleaning_services_rounded;
+    case 'pest-control':
+      return Icons.handyman_rounded;
+    case 'gardener':
+      return Icons.yard_rounded;
+    case 'cook':
+      return Icons.handyman_rounded;
+    case 'babysitter':
+    case 'elder-care-helper':
+      return Icons.person_rounded;
+    case 'polish-varnish':
+      return Icons.handyman_rounded;
+    case 'barber':
+    case 'tailor':
+      return Icons.content_cut_rounded;
+    case 'makeup-artist':
+    case 'mehndi-artist':
+    case 'photographer':
+    case 'videographer':
+    case 'laundry-ironing':
+    case 'event-helper':
+      return Icons.handyman_rounded;
+    case 'computer-laptop-repair':
+    case 'mobile-repair':
+    case 'cctv-installation':
+    case 'network-wifi-setup':
+    case 'data-entry':
+      return Icons.handyman_rounded;
+    case 'packers-movers':
+    case 'delivery-helper':
+    case 'water-can-delivery':
+      return Icons.handyman_rounded;
+    case 'security-guard':
+    case 'tutor':
+    case 'other-local-service':
+      return Icons.handyman_rounded;
+    // Legacy IDs kept for existing worker data.
     case 'cleaner':
       return Icons.cleaning_services_rounded;
     case 'aluminium-fabricator':
       return Icons.window_rounded;
-    case 'carpenter':
-      return Icons.carpenter_rounded;
-    case 'mason':
-      return Icons.construction_rounded;
     case 'construction-worker':
       return Icons.engineering_rounded;
     case 'mechanic':
       return Icons.car_repair_rounded;
-    case 'ac-technician':
-      return Icons.ac_unit_rounded;
-    case 'gardener':
-      return Icons.yard_rounded;
-    case 'tailor':
-      return Icons.content_cut_rounded;
+    case 'other-skilled':
+    case 'other-unskilled':
+      return Icons.handyman_rounded;
     default:
       return Icons.handyman_rounded;
   }
