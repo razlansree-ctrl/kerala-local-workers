@@ -48,6 +48,17 @@ class _SearchScreenState extends State<SearchScreen> {
     _init();
   }
 
+  @override
+  void didUpdateWidget(covariant SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialProfession != widget.initialProfession &&
+        widget.initialProfession != null &&
+        ReferenceService.categoryById(widget.initialProfession!) != null) {
+      setState(() => _profession = widget.initialProfession);
+      _search();
+    }
+  }
+
   Future<void> _init() async {
     await ReferenceService.load();
     _blocked = await JobService.blockedIds(widget.uid);

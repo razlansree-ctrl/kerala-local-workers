@@ -55,21 +55,19 @@ class OsmService {
       case 'tailor':
         return ['"craft"="tailor"', '"shop"="tailor"'];
       default:
-        return ['"craft"'];
+        return [];
     }
   }
 
   static String _buildQuery(String categoryId, double lat, double lng, int radiusMeters) {
     final filters = _tagFilters(categoryId);
+    if (filters.isEmpty) return '';
     final parts = <String>[];
     for (final f in filters) {
       parts.add('node[$f](around:$radiusMeters,$lat,$lng);');
       parts.add('way[$f](around:$radiusMeters,$lat,$lng);');
     }
-    // Fallback broad search for "other" categories: all craft/shop service nodes.
-    if (categoryId == 'other-skilled' || categoryId == 'other-unskilled' || categoryId == 'construction-worker') {
-      parts.add('node["shop"~"^(car_repair|electrical|plumbing|paint|tailor|cleaning|hvac|furniture)\$"](around:$radiusMeters,$lat,$lng);');
-    }
+    // No broad fallback: unmapped categories return no OSM businesses.
     return '[out:json][timeout:25];(${parts.join()});out center 100;';
   }
 
@@ -81,6 +79,7 @@ class OsmService {
   }) async {
     final radiusMeters = radiusKm * 1000;
     final query = _buildQuery(categoryId, lat, lng, radiusMeters);
+    if (query.isEmpty) return [];
     final client = HttpClient();
     try {
       final uri = Uri.parse(_overpassUrl);
