@@ -307,9 +307,9 @@ export function Dashboard({ setMessage }: { setMessage: (s: string) => void }) {
             workingRadiusKm: Number(r.workingRadiusKm ?? 10),
             serviceAreaIds: Array.isArray(r.serviceAreaIds) ? r.serviceAreaIds : (localityId ? [localityId] : []),
             workPhotoUrls: Array.isArray(r.workPhotoUrls) ? r.workPhotoUrls : [],
-            availability: r.availability === 'busy' ? 'busy' : 'available',
-            status: ['pending', 'approved', 'rejected'].includes(r.status) ? r.status : 'approved',
-            verified: r.verified === true,
+            availability: 'available',
+            status: 'approved',
+            verified: true,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
